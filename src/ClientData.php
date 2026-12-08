@@ -134,9 +134,17 @@ class ClientData
 
     /**
      * Run the device detector: device, browser, platform and whether the client is a bot.
+     * Every browser sends a user agent, so a request without one comes from a script and
+     * counts as a bot.
      */
     public function detectDevice(): self
     {
+        if (empty($this->userAgent)) {
+            $this->isBot = true;
+
+            return $this;
+        }
+
         $clientHints = config('visitor-tracking.enable_client_hints') ?
             ClientHints::factory($this->requestHeaders)
             :
