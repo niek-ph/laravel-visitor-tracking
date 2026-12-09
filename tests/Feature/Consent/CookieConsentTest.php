@@ -49,3 +49,18 @@ it('ignores a value that is not a choice', function (string $value) {
     'not json' => 'yes',
     'missing categories' => '{"id":"a","v":"1","at":1}',
 ]);
+
+it('reads a choice from a cookie written before there were more than two categories', function () {
+    $value = json_encode(['id' => 'a', 'v' => CookieConsent::currentVersion(), 's' => true, 'm' => false, 'p' => resolve(TrackingScripts::class)->consentParties(), 'at' => now()->getTimestamp()]);
+
+    $consent = CookieConsent::fromValue($value, resolve(TrackingScripts::class)->consentParties());
+
+    expect($consent?->categories)->toBe(['functional' => false, 'statistics' => true, 'marketing' => false]);
+});
+
+it('asks again for a category that had no services when the visitor chose', function () {
+    $named = ['functional' => [], 'statistics' => ['clarity'], 'marketing' => ['meta']];
+
+    expect(CookieConsent::fromValue(consentCookieValue(true, true, $named), [...$named, 'functional' => ['youtube']]))->toBeNull()
+        ->and(CookieConsent::fromValue(consentCookieValue(true, true, $named), $named))->toBeInstanceOf(CookieConsent::class);
+});

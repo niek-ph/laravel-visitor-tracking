@@ -82,12 +82,19 @@ class CookieStatement
         }
 
         foreach (ConsentCategory::cases() as $category) {
+            $parties = $this->consentParties($category);
+
+            // The notice does not ask a category without services either.
+            if ($parties === []) {
+                continue;
+            }
+
             $categories[] = [
                 'key' => $category->value,
                 'title' => $category->label(),
                 'description' => $category->description(),
                 'consent' => true,
-                'parties' => $this->consentParties($category),
+                'parties' => $parties,
             ];
         }
 

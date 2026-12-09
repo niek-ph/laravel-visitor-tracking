@@ -3,10 +3,13 @@
 namespace NiekPH\LaravelVisitorTracking;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use NiekPH\LaravelVisitorTracking\Consent\Consent;
 use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
 use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
@@ -30,6 +33,7 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
         RateLimiter::for('visitor-tracking-consent', fn (Request $request) => Limit::perMinute(20)->by((string) $request->ip()));
 
         $this->allowServerReadableCookies();
+        $this->pruneConsentRecords();
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -79,6 +83,22 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
         if ($cookies !== []) {
             EncryptCookies::except($cookies);
         }
+    }
+
+    /**
+     * Removes proof of consent older than visitor-tracking.consent.record_retention_months, every
+     * day. model:prune only finds the models in app/Models by itself. Only on a database with the
+     * table, so a site without the cookie notice runs nothing.
+     */
+    private function pruneConsentRecords(): void
+    {
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $model = Consent::recordModel();
+
+            $schedule->command('model:prune', ['--model' => [$model]])
+                ->daily()
+                ->when(fn (): bool => Schema::connection(config('visitor-tracking.database.connection'))->hasTable(new $model()->getTable()));
+        });
     }
 
     /**

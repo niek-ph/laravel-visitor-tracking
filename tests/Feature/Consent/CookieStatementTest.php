@@ -80,6 +80,7 @@ it('speaks the language of the request', function () {
 
 it('tells the notice per category whom the consent is for', function () {
     expect(resolve(CookieStatement::class)->partiesPerCategory())->toBe([
+        'functional' => [],
         'statistics' => [['key' => 'own', 'name' => 'Testwinkel'], ['key' => 'clarity', 'name' => 'Microsoft Clarity']],
         'marketing' => [['key' => 'meta', 'name' => 'Meta (Facebook en Instagram)'], ['key' => 'tiktok', 'name' => 'TikTok']],
     ]);

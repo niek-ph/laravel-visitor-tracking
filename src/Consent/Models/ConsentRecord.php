@@ -19,6 +19,7 @@ use NiekPH\LaravelVisitorTracking\VisitorTracking;
  * @property string $id
  * @property int|string|null $visitor_id
  * @property int|string|null $user_id
+ * @property bool $functional
  * @property bool $statistics
  * @property bool $marketing
  * @property string $method accept_all, reject_all, custom, or one of visitor-tracking.consent.methods
@@ -45,6 +46,7 @@ class ConsentRecord extends Model
     protected $fillable = [
         'visitor_id',
         'user_id',
+        'functional',
         'statistics',
         'marketing',
         'method',
@@ -87,6 +89,7 @@ class ConsentRecord extends Model
     protected function casts(): array
     {
         return [
+            'functional' => 'boolean',
             'statistics' => 'boolean',
             'marketing' => 'boolean',
             'parties' => 'array',

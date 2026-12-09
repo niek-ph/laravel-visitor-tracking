@@ -13,7 +13,7 @@ import type {
     TrackingState,
     TrackOptions,
 } from "./consent.js";
-import { activateConsentScripts, clearConsentStorage, xsrfToken } from "./consent.js";
+import { activateConsentScripts, clearConsentStorage, consentCategories, everyCategory, xsrfToken } from "./consent.js";
 import type { ConsentTexts } from "./texts.js";
 import { consentTextsFor } from "./texts.js";
 
@@ -74,7 +74,7 @@ function newEventId(): string {
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-const emptyParties: ConsentState["parties"] = { statistics: [], marketing: [] };
+const emptyParties: ConsentState["parties"] = { functional: [], statistics: [], marketing: [] };
 
 /**
  * The choice in the cookie notice on the frontend. It reads the shared props "consent" and
@@ -103,21 +103,20 @@ export function CookieConsentProvider({
 
     trackedEventsRef.current = trackedEvents;
 
-    const serverStatistics = consent?.choice?.statistics;
-    const serverMarketing = consent?.choice?.marketing;
+    const serverCategories = consent?.choice?.categories;
+    // The same choice as a stable value, so the effect below only runs when it changes.
+    const serverKey = serverCategories ? JSON.stringify(serverCategories) : null;
     const serverChoice = useMemo<ConsentCategories | null>(
-        () =>
-            serverStatistics === undefined || serverMarketing === undefined
-                ? null
-                : { statistics: serverStatistics, marketing: serverMarketing },
-        [serverStatistics, serverMarketing],
+        () => (serverKey === null ? null : { ...everyCategory(false), ...(JSON.parse(serverKey) as Partial<ConsentCategories>) }),
+        [serverKey],
     );
     // A choice saved on this page, before the next page brings it from the server.
     const [saved, setSaved] = useState<ConsentChoice | null>(null);
     const choice = saved ?? consent?.choice ?? null;
+    const allowedKey = JSON.stringify(choice?.categories ?? {});
     const allowed: ConsentCategories = useMemo(
-        () => ({ statistics: choice?.statistics ?? false, marketing: choice?.marketing ?? false }),
-        [choice?.statistics, choice?.marketing],
+        () => ({ ...everyCategory(false), ...(JSON.parse(allowedKey) as Partial<ConsentCategories>) }),
+        [allowedKey],
     );
     const allowedNow = useRef(allowed);
     const toolsRef = useRef(tools);
@@ -212,7 +211,7 @@ export function CookieConsentProvider({
                         "X-Requested-With": "XMLHttpRequest",
                         "X-XSRF-TOKEN": xsrfToken(),
                     },
-                    body: JSON.stringify({ ...next, method }),
+                    body: JSON.stringify({ categories: next, method }),
                 });
 
                 if (!response.ok) {
@@ -226,13 +225,11 @@ export function CookieConsentProvider({
                     throw new Error("No choice stored");
                 }
 
-                const withdrawn = (["statistics", "marketing"] as const).filter(
-                    (category) => previous[category] && !stored[category],
-                );
+                const withdrawn = consentCategories.filter((category) => previous[category] && !stored.categories[category]);
 
                 if (withdrawn.length > 0) {
                     // What already runs cannot be stopped: clear what it stored and start again without it.
-                    toolsRef.current.forEach((tool) => tool.applyConsent?.(stored));
+                    toolsRef.current.forEach((tool) => tool.applyConsent?.(stored.categories));
                     await clearConsentStorage(withdrawn.flatMap((category) => storage?.[category] ?? []));
                     window.location.reload();
 
@@ -242,8 +239,8 @@ export function CookieConsentProvider({
                 setSaved(stored);
                 setSettingsOpen(false);
 
-                const started = activateConsentScripts(stored);
-                toolsRef.current.forEach((tool) => tool.applyConsent?.(stored));
+                const started = activateConsentScripts(stored.categories);
+                toolsRef.current.forEach((tool) => tool.applyConsent?.(stored.categories));
 
                 if (started.length > 0) {
                     setStartedScripts(started);

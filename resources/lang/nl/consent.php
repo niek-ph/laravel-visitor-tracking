@@ -14,6 +14,10 @@ return [
             'title' => 'Eigen statistieken in totalen',
             'description' => 'We tellen bezoeken en bekeken pagina\'s, en of iemand terugkomt. Zonder je toestemming gebruiken we dat alleen in totalen, nooit per persoon, en we delen het met niemand. Je IP-adres korten we in. Voor zulke analytische cookies, met weinig gevolgen voor je privacy, is geen toestemming nodig (artikel 11.7a Telecommunicatiewet).',
         ],
+        'functional' => [
+            'title' => 'Functioneel',
+            'description' => 'Met je toestemming laden we inhoud en hulpmiddelen van andere diensten die je op de website gebruikt, zoals video\'s, kaarten of een chat. Die diensten plaatsen daarvoor hun eigen cookies en krijgen gegevens over je bezoek, zoals je IP-adres.',
+        ],
         'statistics' => [
             'title' => 'Statistieken',
             'description' => 'Met je toestemming bekijken we je bezoeken ook per persoon: welke pagina\'s je bekeek, waar je vandaan kwam en, als je inlogt, bij welk account dat hoort. Zo helpen we je beter en verbeteren we de website. Onze eigen statistieken delen we met niemand.',

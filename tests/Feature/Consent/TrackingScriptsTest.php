@@ -50,6 +50,7 @@ it('uses the id set in the script settings instead of the one from the config', 
 
 it('names per category the services in the head that need consent', function () {
     expect(resolve(TrackingScripts::class)->consentParties())->toBe([
+        'functional' => [],
         'statistics' => ['clarity'],
         'marketing' => ['meta'],
     ]);

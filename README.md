@@ -46,7 +46,8 @@ statement and the script settings by itself, and its storage is cleared after a 
    {
        public function key(): string { return 'google_analytics'; }
 
-       // The category it needs consent for, or null for a script that needs none.
+       // FUNCTIONAL (content or tools of another service, such as a chat), STATISTICS or MARKETING,
+       // or null for a script that needs no consent.
        public function category(): ?ConsentCategory { return ConsentCategory::STATISTICS; }
 
        // The id ends up inside a script: nothing else than this form gets through.
@@ -103,8 +104,24 @@ export const googleAnalyticsTool: ConsentTool = {
 };
 ```
 
-A new service in a category asks everyone who allowed that category again. Check that the texts of
+A new service in a category asks everyone who allowed that category again, and so does a category
+that had no services when they chose. The notice only asks categories that have services. Check that the texts of
 the notice still hold: a third party under statistics is not "for us only".
+
+### Categories and consent
+
+The notice asks up to three categories, in this order: functional, statistics and marketing; a
+category without services is left out of the notice and the statement. Necessary cookies need no
+consent.
+
+`analytics_without_consent` decides whether the visitor tracking counts visits before consent, in
+totals only. The default `true` relies on the Dutch exemption for analytical cookies with little
+effect on privacy (article 11.7a of the Telecommunications Act); check whether the law that applies
+to the site allows it. With `false` the package sets no visitor cookie and stores no events until
+the visitor allows statistics, and removes the visitor cookie when they refuse.
+
+Proof of consent is pruned every day after `record_retention_months`: the package schedules
+`model:prune` for its model, as that command only finds the models in `app/Models` by itself.
 
 ### Events
 
@@ -133,8 +150,10 @@ and the visitor allowed its category. The tool then counts the event once.
 Events in the own visitor tracking are separate: extend `TrackingEvent` and call
 `VisitorTracking::track(new QuoteRequested($request, ['product' => $id]))`.
 
-Texts are in Dutch and English: on the server override them in `lang/vendor/visitor-tracking`, in the
-browser with the `texts` prop.
+Texts are in Dutch, English, German and Spanish, in the language of the request on the server and of
+the `locale` prop in the browser. Override them in `lang/vendor/visitor-tracking` on the server and
+with the `texts` prop in the browser, which also fills in another language. Have someone who knows
+the language read the texts about consent before a site goes live in it.
 
 ### Developing
 

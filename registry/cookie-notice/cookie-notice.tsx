@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { ConsentCategories, ConsentCategory, ConsentMethod } from "@niek-ph/laravel-visitor-tracking";
-import { formatConsentDate, listNames, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
+import { bannerText, everyCategory, formatConsentDate, listNames, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * The cookie notice. Until a choice it sits at the bottom of every page without blocking it, with
@@ -37,9 +37,7 @@ function CookieBanner() {
                 {texts.bannerTitle}
             </h2>
             <p className="mt-2 text-sm text-pretty text-muted-foreground">
-                {texts.bannerText}
-                {parties.marketing.length > 0 && texts.bannerMarketing}
-                {texts.bannerEnd}{" "}
+                {bannerText(parties, texts)}{" "}
                 <Link href={statementUrl} className="font-medium text-foreground underline underline-offset-4">
                     {texts.statementLink}
                 </Link>
@@ -56,7 +54,7 @@ function CookieBanner() {
                     {texts.customize}
                     <ChevronRight aria-hidden="true" />
                 </Button>
-                <Button type="button" disabled={saving} onClick={() => save({ statistics: true, marketing: true }, "accept_all")}>
+                <Button type="button" disabled={saving} onClick={() => save(everyCategory(true), "accept_all")}>
                     {texts.acceptAll}
                 </Button>
             </div>
@@ -82,6 +80,7 @@ function CookieSettingsForm({ initial }: { initial: ConsentCategories }) {
     const [selected, setSelected] = useState<ConsentCategories>(initial);
     const givenAt = formatConsentDate(choice?.given_at ?? null, texts);
     const categories: { key: ConsentCategory; title: string; text: string }[] = [
+        { key: "functional", title: texts.functionalTitle, text: texts.functionalText },
         { key: "statistics", title: texts.statisticsTitle, text: texts.statisticsText },
         { key: "marketing", title: texts.marketingTitle, text: texts.marketingText },
     ];
@@ -141,7 +140,7 @@ function CookieSettingsForm({ initial }: { initial: ConsentCategories }) {
                         type="button"
                         variant="outline"
                         disabled={saving}
-                        onClick={() => submit({ statistics: false, marketing: false }, "reject_all")}
+                        onClick={() => submit(everyCategory(false), "reject_all")}
                     >
                         {texts.rejectAll}
                     </Button>
@@ -149,7 +148,7 @@ function CookieSettingsForm({ initial }: { initial: ConsentCategories }) {
                         type="button"
                         variant="outline"
                         disabled={saving}
-                        onClick={() => submit({ statistics: true, marketing: true }, "accept_all")}
+                        onClick={() => submit(everyCategory(true), "accept_all")}
                     >
                         {texts.acceptAll}
                     </Button>

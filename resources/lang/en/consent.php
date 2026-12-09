@@ -14,6 +14,10 @@ return [
             'title' => 'Our own statistics in totals',
             'description' => 'We count visits and viewed pages, and whether someone comes back. Without your consent we only use this in totals, never per person, and we share it with no one. We shorten your IP address. Analytical cookies like these, with little effect on your privacy, need no consent (article 11.7a of the Dutch Telecommunications Act).',
         ],
+        'functional' => [
+            'title' => 'Functional',
+            'description' => 'With your consent we load content and tools of other services that you use on the website, such as videos, maps or a chat. Those services set their own cookies for this and get data about your visit, such as your IP address.',
+        ],
         'statistics' => [
             'title' => 'Statistics',
             'description' => 'With your consent we also look at your visits per person: which pages you viewed, where you came from and, when you log in, which account they belong to. This helps us help you and improve the website. We share our own statistics with no one.',

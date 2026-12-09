@@ -10,7 +10,7 @@
     (function (c, l, a, r, i) {
         c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
         @if($consent ?? null)
-        c[a]("consentv2", { ad_Storage: @json($consent->marketing ? 'granted' : 'denied'), analytics_Storage: @json($consent->statistics ? 'granted' : 'denied') });
+        c[a]("consentv2", { ad_Storage: @json($consent->allows(\NiekPH\LaravelVisitorTracking\Consent\ConsentCategory::MARKETING) ? 'granted' : 'denied'), analytics_Storage: @json($consent->allows(\NiekPH\LaravelVisitorTracking\Consent\ConsentCategory::STATISTICS) ? 'granted' : 'denied') });
         @endif
         c.whenPageIdle(function () {
             var t = l.createElement(r);

@@ -6,7 +6,7 @@ vi.mock("@inertiajs/react", () => ({
     router: { on: () => () => {} },
     usePage: () => ({
         props: {
-            consent: { choice: null, parties: { statistics: [], marketing: [] }, storage: { statistics: [], marketing: [] } },
+            consent: { choice: null, parties: { functional: [], statistics: [], marketing: [] }, storage: { functional: [], statistics: [], marketing: [] } },
             tracking: { events: { meta: true, tiktok: false, clarity: true }, visitor_ids: {} },
         },
     }),

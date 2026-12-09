@@ -116,11 +116,10 @@ function useConsentServices(array $services = [
  *
  * @param  array<string, list<string>>|null  $parties
  */
-function consentCookieValue(bool $statistics, bool $marketing, ?array $parties = null, ?string $version = null): string
+function consentCookieValue(bool $statistics, bool $marketing, ?array $parties = null, ?string $version = null, bool $functional = false): string
 {
     return new CookieConsent(
-        statistics: $statistics,
-        marketing: $marketing,
+        ['functional' => $functional, 'statistics' => $statistics, 'marketing' => $marketing],
         id: (string) Str::uuid(),
         givenAt: CarbonImmutable::now(),
         version: $version ?? CookieConsent::currentVersion(),

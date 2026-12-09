@@ -4,9 +4,17 @@
  * and clearing what they stored after a withdrawal.
  */
 
-export type ConsentCategory = "statistics" | "marketing";
+/** The categories of the notice, in the order it asks them (ConsentCategory on the server). */
+export const consentCategories = ["functional", "statistics", "marketing"] as const;
+
+export type ConsentCategory = (typeof consentCategories)[number];
 
 export type ConsentCategories = Record<ConsentCategory, boolean>;
+
+/** The same answer for every category, as "Accept all" and "Reject all" give. */
+export function everyCategory(allowed: boolean): ConsentCategories {
+    return Object.fromEntries(consentCategories.map((category) => [category, allowed])) as ConsentCategories;
+}
 
 /** How a choice was made; a site may add its own (visitor-tracking.consent.methods). */
 export type ConsentMethod = "accept_all" | "reject_all" | "custom" | (string & {});
@@ -15,8 +23,7 @@ export type ConsentMethod = "accept_all" | "reject_all" | "custom" | (string & {
 export type ConsentChoice = {
     /** The consent id, as kept for proof (ConsentRecord). */
     id: string | null;
-    statistics: boolean;
-    marketing: boolean;
+    categories: ConsentCategories;
     given_at: string | null;
 };
 
@@ -27,9 +34,12 @@ export type ConsentChoice = {
  */
 export type ConsentState = {
     choice: ConsentChoice | null;
-    parties: Record<ConsentCategory, { key: string; name: string }[]>;
+    parties: Record<ConsentCategory, ConsentParty[]>;
     storage: Record<ConsentCategory, string[]>;
 };
+
+/** A party that needs consent for a category; the site itself has the key "own". */
+export type ConsentParty = { key: string; name: string };
 
 /**
  * The prop "tracking" (Consent::tracking()): per service whether the site sends it events, and the

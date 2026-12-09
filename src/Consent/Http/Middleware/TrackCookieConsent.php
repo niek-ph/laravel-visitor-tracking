@@ -38,11 +38,29 @@ class TrackCookieConsent
             if (! $session->has(self::SESSION_KEY)) {
                 $session->put(self::SESSION_KEY, false);
             }
-        } elseif ($session->get(self::SESSION_KEY) !== $consent->toArray()) {
+        } elseif (self::changed($session->get(self::SESSION_KEY), $consent->toArray())) {
             self::record($request, $consent, remembered: ! $session->has(self::SESSION_KEY));
+        } else {
+            $session->put(self::SESSION_KEY, $consent->toArray());
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether the choice differs from the one recorded in this visit. A category that the recorded
+     * one does not have yet, after an update of the package, is no new choice.
+     *
+     * @param  array<string, bool>  $current
+     */
+    private static function changed(mixed $recorded, array $current): bool
+    {
+        if (! is_array($recorded)) {
+            return true;
+        }
+
+        return array_diff_assoc(array_intersect_key($current, $recorded), $recorded) !== []
+            || array_diff_key($recorded, $current) !== [];
     }
 
     /**
@@ -50,7 +68,10 @@ class TrackCookieConsent
      */
     public static function record(Request $request, CookieConsent $consent, ?string $method = null, bool $remembered = false): void
     {
-        VisitorTracking::track(new CookieConsentEvent($request, $consent, $method, $remembered));
+        // Making the event sets the visitor cookie, so not for a request that is not tracked.
+        if (VisitorTracking::shouldTrack($request)) {
+            VisitorTracking::track(new CookieConsentEvent($request, $consent, $method, $remembered));
+        }
 
         if ($request->hasSession()) {
             $request->session()->put(self::SESSION_KEY, $consent->toArray());

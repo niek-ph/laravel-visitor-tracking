@@ -47,7 +47,7 @@ class Consent
      * withdrawal. Share it as the prop "consent".
      *
      * @return array{
-     *     choice: array{id: string|null, statistics: bool, marketing: bool, given_at: string|null}|null,
+     *     choice: array{id: string|null, categories: array<string, bool>, given_at: string|null}|null,
      *     parties: array<string, list<array{key: string, name: string}>>,
      *     storage: array<string, list<string>>
      * }
@@ -62,8 +62,7 @@ class Consent
             'storage' => $statement->storagePerCategory(),
             'choice' => $consent instanceof CookieConsent ? [
                 'id' => $consent->id,
-                'statistics' => $consent->statistics,
-                'marketing' => $consent->marketing,
+                'categories' => $consent->categories,
                 'given_at' => $consent->givenAt?->toIso8601String(),
             ] : null,
         ];

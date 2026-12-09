@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use NiekPH\LaravelVisitorTracking\Consent\Consent;
+use NiekPH\LaravelVisitorTracking\Consent\ConsentCategory;
 use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
+use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
 use NiekPH\LaravelVisitorTracking\Consent\Events\ConsentGiven;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Middleware\TrackCookieConsent;
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
@@ -29,37 +31,43 @@ class CookieConsentController extends Controller
 {
     public function store(Request $request, TrackingScripts $trackingScripts): JsonResponse
     {
-        /** @var array{statistics: bool, marketing: bool, method: string} $validated */
-        $validated = $request->validate([
-            'statistics' => ['required', 'boolean'],
-            'marketing' => ['required', 'boolean'],
-            'method' => ['required', Rule::in(ConsentRecord::methods())],
-        ]);
+        $rules = ['method' => ['required', Rule::in(ConsentRecord::methods())], 'categories' => ['sometimes', 'array']];
 
-        $method = $validated['method'];
+        foreach (ConsentCategory::cases() as $category) {
+            // Also as a field of its own, as the frontend sent it before there were more than two.
+            $rules["categories.{$category->value}"] = ['sometimes', 'boolean'];
+            $rules[$category->value] = ['sometimes', 'boolean'];
+        }
+
+        $request->validate($rules);
+
+        $method = (string) $request->input('method');
         // "Accept all" and "Reject all" are what they say, whatever else was sent.
-        $statistics = match ($method) {
-            ConsentRecord::METHOD_ACCEPT_ALL => true,
-            ConsentRecord::METHOD_REJECT_ALL => false,
-            default => (bool) $validated['statistics'],
-        };
-        $marketing = match ($method) {
-            ConsentRecord::METHOD_ACCEPT_ALL => true,
-            ConsentRecord::METHOD_REJECT_ALL => false,
-            default => (bool) $validated['marketing'],
+        $categories = match ($method) {
+            ConsentRecord::METHOD_ACCEPT_ALL => CookieConsent::everyCategory(true),
+            ConsentRecord::METHOD_REJECT_ALL => CookieConsent::everyCategory(false),
+            default => $this->chosenCategories($request),
         };
 
         $previous = CookieConsent::fromRequest($request);
-        $visitorId = VisitorTracking::$visitorModel::query()->where('tag', new VisitorTag($request)->getTag())->value('id');
         $parties = $trackingScripts->consentParties();
         $ipAddress = $request->ip();
 
+        $consent = new CookieConsent($categories, parties: $parties);
+        $consent->remember($request);
+
+        // Only for a request that is tracked: looking up the visitor sets the visitor cookie.
+        $visitorId = VisitorTracking::shouldTrack($request)
+            ? VisitorTracking::$visitorModel::query()->where('tag', new VisitorTag($request)->getTag())->value('id')
+            : null;
+
         /** @var ConsentRecord $record */
         $record = Consent::recordModel()::query()->create([
+            'functional' => $consent->allows(ConsentCategory::FUNCTIONAL),
+            'statistics' => $consent->allows(ConsentCategory::STATISTICS),
+            'marketing' => $consent->allows(ConsentCategory::MARKETING),
             'visitor_id' => $visitorId,
             'user_id' => $request->user(config('visitor-tracking.consent.guard'))?->getAuthIdentifier(),
-            'statistics' => $statistics,
-            'marketing' => $marketing,
             'method' => $method,
             'version' => CookieConsent::currentVersion(),
             'parties' => $parties,
@@ -69,8 +77,7 @@ class CookieConsentController extends Controller
         ]);
 
         $consent = new CookieConsent(
-            statistics: $statistics,
-            marketing: $marketing,
+            $consent->categories,
             id: $record->id,
             givenAt: CarbonImmutable::now(),
             version: $record->version,
@@ -80,10 +87,30 @@ class CookieConsentController extends Controller
 
         Cookie::queue(Cookie::make(CookieConsent::cookieName(), $consent->toCookieValue(), CookieConsent::days() * 24 * 60));
 
+        // Without own statistics without consent, the visitor cookie goes with the consent for
+        // statistics. The browser cannot remove it itself: it is HTTP only.
+        if (! CookieStatement::analyticsWithoutConsent() && ! $consent->allows(ConsentCategory::STATISTICS)) {
+            Cookie::queue(Cookie::forget((string) config('visitor-tracking.cookie_name')));
+        }
+
         TrackCookieConsent::record($request, $consent, $method);
 
         ConsentGiven::dispatch($request, $consent, $record, $visitorId, $previous);
 
         return response()->json(['consent' => Consent::forFrontend($request)]);
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function chosenCategories(Request $request): array
+    {
+        $categories = [];
+
+        foreach (ConsentCategory::cases() as $category) {
+            $categories[$category->value] = $request->boolean("categories.{$category->value}", $request->boolean($category->value));
+        }
+
+        return $categories;
     }
 }

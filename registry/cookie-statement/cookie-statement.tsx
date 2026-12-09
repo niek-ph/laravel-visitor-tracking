@@ -45,8 +45,13 @@ export function CookieStatement({ categories }: { categories: CookieStatementCat
 }
 
 function YourChoice() {
-    const { choice, openSettings, texts } = useCookieConsent();
+    const { choice, parties, openSettings, texts } = useCookieConsent();
     const givenAt = formatConsentDate(choice?.given_at ?? null, texts);
+    const categories = [
+        { key: "functional", title: texts.functionalTitle },
+        { key: "statistics", title: texts.statisticsTitle },
+        { key: "marketing", title: texts.marketingTitle },
+    ] as const;
 
     return (
         <section aria-labelledby="your-choice" className="space-y-3">
@@ -55,18 +60,16 @@ function YourChoice() {
             </h2>
             {choice ? (
                 <>
-                    <p>
-                        {texts.youChose}
-                        {givenAt && ` ${texts.on} ${givenAt}`}:
-                    </p>
+                    <p>{givenAt ? texts.youChoseOn.replace("{date}", givenAt) : texts.youChose}</p>
                     <ul className="list-disc space-y-1 pl-5">
                         <li>{texts.alwaysOnChoice}</li>
-                        <li>
-                            {texts.statisticsChoice}: <strong>{choice.statistics ? texts.allowed : texts.refused}</strong>
-                        </li>
-                        <li>
-                            {texts.marketingChoice}: <strong>{choice.marketing ? texts.allowed : texts.refused}</strong>
-                        </li>
+                        {categories
+                            .filter((category) => parties[category.key].length > 0)
+                            .map((category) => (
+                                <li key={category.key}>
+                                    {category.title}: <strong>{choice.categories[category.key] ? texts.allowed : texts.refused}</strong>
+                                </li>
+                            ))}
                     </ul>
                     {choice.id && (
                         <p className="text-sm text-muted-foreground">

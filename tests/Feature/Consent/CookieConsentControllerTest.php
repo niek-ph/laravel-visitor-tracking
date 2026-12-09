@@ -4,6 +4,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use NiekPH\LaravelVisitorTracking\Consent\ConsentCategory;
 use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
 use NiekPH\LaravelVisitorTracking\Consent\CookieConsentEvent;
 use NiekPH\LaravelVisitorTracking\Consent\Events\ConsentGiven;
@@ -30,19 +31,30 @@ it('keeps the choice as proof and in the cookie', function () {
         ->and($record->marketing)->toBeFalse()
         ->and($record->method)->toBe('custom')
         ->and($record->version)->toBe(CookieConsent::currentVersion())
-        ->and($record->parties)->toEqual(['statistics' => ['clarity'], 'marketing' => ['meta', 'tiktok']])
+        ->and($record->parties)->toEqual(['functional' => [], 'statistics' => ['clarity'], 'marketing' => ['meta', 'tiktok']])
         ->and($record->locale)->toBe('en')
         ->and($record->ip_address)->toBe('203.0.113.0');
 
     $response->assertOk()
         ->assertJsonPath('consent.choice.id', $record->id)
-        ->assertJsonPath('consent.choice.statistics', true)
-        ->assertJsonPath('consent.choice.marketing', false);
+        ->assertJsonPath('consent.choice.categories', ['functional' => false, 'statistics' => true, 'marketing' => false]);
 
     $cookie = json_decode($response->getCookie('consent')->getValue(), true);
 
-    expect($cookie)->toMatchArray(['id' => $record->id, 's' => true, 'm' => false]);
+    expect($cookie)->toMatchArray(['id' => $record->id, 'c' => ['functional' => false, 'statistics' => true, 'marketing' => false]]);
 });
+
+it('takes the choice per category, also as fields of their own from an older frontend', function (array $choice) {
+    $this->postJson('/cookie-consent', [...$choice, 'method' => 'custom'])->assertOk();
+
+    expect(ConsentRecord::query()->sole())
+        ->functional->toBeTrue()
+        ->statistics->toBeFalse()
+        ->marketing->toBeTrue();
+})->with([
+    'per category' => [['categories' => ['functional' => true, 'statistics' => false, 'marketing' => true]]],
+    'fields of their own' => [['functional' => true, 'statistics' => false, 'marketing' => true]],
+]);
 
 it('accepts or rejects everything for those methods, whatever else is sent', function (string $method, bool $expected) {
     $this->postJson('/cookie-consent', ['statistics' => ! $expected, 'marketing' => ! $expected, 'method' => $method])->assertOk();
@@ -89,7 +101,7 @@ it('tells the site, with the choice the request came with', function () {
         ->postJson('/cookie-consent', ['statistics' => false, 'marketing' => false, 'method' => 'reject_all'])
         ->assertOk();
 
-    Event::assertDispatched(ConsentGiven::class, fn (ConsentGiven $event) => $event->previous?->statistics === true
-        && $event->consent->statistics === false
+    Event::assertDispatched(ConsentGiven::class, fn (ConsentGiven $event) => $event->previous?->allows(ConsentCategory::STATISTICS) === true
+        && $event->consent->allows(ConsentCategory::STATISTICS) === false
         && $event->record->is(ConsentRecord::query()->sole()));
 });

@@ -33,8 +33,8 @@ describe("the pixels", () => {
         const fbq = vi.fn();
         vi.stubGlobal("window", { fbq });
 
-        metaPixelTool.applyConsent!({ statistics: true, marketing: false });
-        metaPixelTool.applyConsent!({ statistics: false, marketing: true });
+        metaPixelTool.applyConsent!({ functional: false, statistics: true, marketing: false });
+        metaPixelTool.applyConsent!({ functional: false, statistics: false, marketing: true });
 
         expect(fbq.mock.calls).toEqual([["consent", "revoke"], ["consent", "grant"]]);
     });

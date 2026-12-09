@@ -22,6 +22,8 @@ return new class extends Migration
             $this->foreignId($table, 'visitor_id', config('visitor-tracking.database.id_type', 'bigInteger'))
                 ->nullable()->index()->constrained(config('visitor-tracking.database.tables.visitors', 'visitors'))->nullOnDelete();
             $this->userColumn($table, 'user_id');
+            // Per category of the notice (ConsentCategory) whether the visitor allowed it.
+            $table->boolean('functional')->default(false);
             $table->boolean('statistics');
             $table->boolean('marketing');
             $table->string('method', 20);

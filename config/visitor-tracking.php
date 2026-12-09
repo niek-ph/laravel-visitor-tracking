@@ -194,7 +194,9 @@ return [
          * Whether the visitor tracking counts visits without consent, in totals only, as a site may
          * with analytical cookies that have little effect on privacy (article 11.7a of the Dutch
          * Telecommunications Act). The statement then lists the visitor cookie as needing no
-         * consent. Set false when the site tracks only with consent (VisitorTracking::trackWhen()).
+         * consent. Whether that is allowed depends on the law that applies to the site. Set false to
+         * track only after consent for statistics: the package then sets no visitor cookie and
+         * stores no events before it, and removes the visitor cookie when that consent is refused.
          */
         'analytics_without_consent' => true,
 
