@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pixel-meta",
+  "title": "Meta pixel",
+  "description": "Consent and page views for the Meta pixel, and the tool for CookieConsentProvider.",
+  "registryDependencies": [
+    "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+  ],
+  "files": [
+    {
+      "path": "registry/pixels/meta-pixel.ts",
+      "content": "import type { ConsentTool } from \"@/lib/consent\";\n\ndeclare global {\n    interface Window {\n        fbq?: (...args: unknown[]) => void;\n    }\n}\n\n/**\n * The Meta pixel in the browser, as <x-visitor-tracking::scripts /> loads it: consent and the page\n * view. Send other events, such as ViewContent, with MetaPixel.track(). Each call does nothing while\n * the pixel is not on the page.\n */\nfunction call(...args: unknown[]) {\n    if (typeof window !== \"undefined\" && typeof window.fbq === \"function\") {\n        window.fbq(...args);\n    }\n}\n\n/**\n * An event, with an event id when the server sends the same event through the Conversions API.\n */\nfunction track(name: string, data: Record<string, unknown> = {}, eventId?: string) {\n    call(\"track\", name, data, eventId ? { eventID: eventId } : {});\n}\n\nexport const MetaPixel = {\n    grantConsent: () => call(\"consent\", \"grant\"),\n    revokeConsent: () => call(\"consent\", \"revoke\"),\n    trackPageView: (eventId?: string) => track(\"PageView\", {}, eventId),\n    track,\n};\n\n/** For CookieConsentProvider: grants consent with marketing and revokes it without. */\nexport const metaPixelTool: ConsentTool = {\n    key: \"meta\",\n    category: \"marketing\",\n    applyConsent: (allowed) => (allowed.marketing ? MetaPixel.grantConsent() : MetaPixel.revokeConsent()),\n};\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

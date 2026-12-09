@@ -1,0 +1,178 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry.json",
+    "name": "laravel-visitor-tracking",
+    "homepage": "https://github.com/niek-ph/laravel-visitor-tracking",
+    "items": [
+        {
+            "name": "consent",
+            "type": "registry:lib",
+            "title": "Cookie consent",
+            "description": "The choice in the cookie notice in the browser: the provider, starting scripts after consent, clearing storage after a withdrawal, and the texts in Dutch and English.",
+            "dependencies": [
+                "@inertiajs/react"
+            ],
+            "files": [
+                {
+                    "path": "registry/consent/consent.ts",
+                    "type": "registry:lib"
+                },
+                {
+                    "path": "registry/consent/consent-texts.ts",
+                    "type": "registry:lib"
+                },
+                {
+                    "path": "registry/consent/cookie-consent-provider.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "cookie-notice",
+            "type": "registry:component",
+            "title": "Cookie notice",
+            "description": "The banner until a choice, the settings dialog and the button for the footer.",
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react"
+            ],
+            "registryDependencies": [
+                "button",
+                "dialog",
+                "switch",
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+            ],
+            "files": [
+                {
+                    "path": "registry/cookie-notice/cookie-notice.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "registry/cookie-notice/cookie-settings-button.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "cookie-statement",
+            "type": "registry:component",
+            "title": "Cookie statement",
+            "description": "The choice of the visitor and every cookie per category and service, from CookieStatement::categories().",
+            "registryDependencies": [
+                "button",
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+            ],
+            "files": [
+                {
+                    "path": "registry/cookie-statement/cookie-statement.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "pixel-meta",
+            "type": "registry:lib",
+            "title": "Meta pixel",
+            "description": "Consent and page views for the Meta pixel, and the tool for CookieConsentProvider.",
+            "registryDependencies": [
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+            ],
+            "files": [
+                {
+                    "path": "registry/pixels/meta-pixel.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "pixel-tiktok",
+            "type": "registry:lib",
+            "title": "TikTok pixel",
+            "description": "Consent and page views for the TikTok pixel, and the tool for CookieConsentProvider.",
+            "registryDependencies": [
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+            ],
+            "files": [
+                {
+                    "path": "registry/pixels/tiktok-pixel.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "pixel-clarity",
+            "type": "registry:lib",
+            "title": "Microsoft Clarity",
+            "description": "Consent, the visitor id and events for Clarity, and the tool for CookieConsentProvider.",
+            "registryDependencies": [
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+            ],
+            "files": [
+                {
+                    "path": "registry/pixels/clarity.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "pixel-klaviyo",
+            "type": "registry:lib",
+            "title": "Klaviyo",
+            "description": "Events and identify for the onsite script of Klaviyo.",
+            "files": [
+                {
+                    "path": "registry/pixels/klaviyo-pixel.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "pixel-page-view",
+            "type": "registry:lib",
+            "title": "Pixel page views",
+            "description": "The page view for the Meta and TikTok pixels that the admin lets measure events.",
+            "registryDependencies": [
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/pixel-meta.json",
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/pixel-tiktok.json"
+            ],
+            "files": [
+                {
+                    "path": "registry/pixels/page-view.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "admin-tracking-scripts",
+            "type": "registry:component",
+            "title": "Scripts en pixels",
+            "description": "The admin page that turns services on and off and changes their ids (Consent::adminRoutes()).",
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react"
+            ],
+            "registryDependencies": [
+                "alert",
+                "badge",
+                "button",
+                "dialog",
+                "input",
+                "label",
+                "switch"
+            ],
+            "files": [
+                {
+                    "path": "registry/admin-tracking-scripts/tracking-scripts.ts",
+                    "type": "registry:lib"
+                },
+                {
+                    "path": "registry/admin-tracking-scripts/tracking-scripts-settings.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "registry/admin-tracking-scripts/tracking-script-identifier-dialog.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        }
+    ]
+}

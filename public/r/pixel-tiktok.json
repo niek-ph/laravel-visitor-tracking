@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pixel-tiktok",
+  "title": "TikTok pixel",
+  "description": "Consent and page views for the TikTok pixel, and the tool for CookieConsentProvider.",
+  "registryDependencies": [
+    "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
+  ],
+  "files": [
+    {
+      "path": "registry/pixels/tiktok-pixel.ts",
+      "content": "import type { ConsentTool } from \"@/lib/consent\";\n\ndeclare global {\n    interface Window {\n        ttq?: {\n            track: (...args: unknown[]) => void;\n            page: (...args: unknown[]) => void;\n            grantConsent: () => void;\n            revokeConsent: () => void;\n        };\n    }\n}\n\n/**\n * The TikTok pixel in the browser, as <x-visitor-tracking::scripts /> loads it: consent and the page\n * view. Send other events with TiktokPixel.track(). Each call does nothing while the pixel is not\n * on the page.\n */\nconst ttq = () => (typeof window !== \"undefined\" ? window.ttq : undefined);\n\nexport const TiktokPixel = {\n    grantConsent: () => ttq()?.grantConsent(),\n    revokeConsent: () => ttq()?.revokeConsent(),\n    trackPageView: (eventId?: string) => ttq()?.page({ event_id: eventId }, { event_id: eventId }),\n    track: (name: string, data: Record<string, unknown> = {}, eventId?: string) => ttq()?.track(name, data, { event_id: eventId }),\n};\n\n/** For CookieConsentProvider: grants consent with marketing and revokes it without. */\nexport const tiktokPixelTool: ConsentTool = {\n    key: \"tiktok\",\n    category: \"marketing\",\n    applyConsent: (allowed) => (allowed.marketing ? TiktokPixel.grantConsent() : TiktokPixel.revokeConsent()),\n};\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

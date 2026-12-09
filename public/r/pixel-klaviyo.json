@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pixel-klaviyo",
+  "title": "Klaviyo",
+  "description": "Events and identify for the onsite script of Klaviyo.",
+  "files": [
+    {
+      "path": "registry/pixels/klaviyo-pixel.ts",
+      "content": "declare global {\n    interface Window {\n        _learnq?: unknown[];\n    }\n}\n\n/**\n * The onsite script of Klaviyo, as <x-visitor-tracking::scripts /> loads it after consent for\n * marketing. Calls wait in the _learnq queue until klaviyo.js has loaded; without consent there is\n * no queue and nothing goes out.\n */\nfunction push(...args: unknown[]) {\n    if (typeof window !== \"undefined\" && Array.isArray(window._learnq)) {\n        window._learnq.push(args);\n    }\n}\n\nexport const KlaviyoPixel = {\n    /** An event, such as \"Viewed Product\", with Klaviyo's own property names. */\n    track: (name: string, data: Record<string, unknown> = {}) => push(\"track\", name, data),\n\n    /** Tells Klaviyo whose browser this is, for example after a sign-up for the newsletter. */\n    identify: (email: string) => push(\"identify\", { $email: email }),\n};\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pixel-page-view",
+  "title": "Pixel page views",
+  "description": "The page view for the Meta and TikTok pixels that the admin lets measure events.",
+  "registryDependencies": [
+    "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/pixel-meta.json",
+    "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/pixel-tiktok.json"
+  ],
+  "files": [
+    {
+      "path": "registry/pixels/page-view.ts",
+      "content": "import type { TrackingState } from \"@/lib/consent\";\nimport { MetaPixel } from \"@/lib/meta-pixel\";\nimport { TiktokPixel } from \"@/lib/tiktok-pixel\";\n\n/**\n * The page view for the pixels that the admin lets measure events (the prop \"tracking\"). Pass only\n * to send it just to the scripts that started after consent on this page, as useCookieConsent()\n * gives them in startedScripts: they missed it. A pixel that is not on the page ignores it.\n */\nexport function trackPixelPageView({\n    eventId,\n    events,\n    only,\n}: {\n    eventId?: string;\n    events?: TrackingState[\"events\"];\n    only?: string[] | null;\n}) {\n    const sends = (key: string) => events?.[key] === true && (!only || only.includes(key));\n\n    if (sends(\"meta\")) {\n        MetaPixel.trackPageView(eventId);\n    }\n\n    if (sends(\"tiktok\")) {\n        TiktokPixel.trackPageView(eventId);\n    }\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}
