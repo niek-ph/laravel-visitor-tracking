@@ -58,13 +58,13 @@ class VisitorTag
 
         if (empty($tag) || ! $this->isValidTagFormat($tag)) {
             $tag = $this->generate($request);
-            $this->queueCookie($tag);
+            $this->queueCookie($request, $tag);
 
             return [$tag, false];
         }
 
         if ($this->shouldRenew($tag)) {
-            $this->queueCookie($tag);
+            $this->queueCookie($request, $tag);
         }
 
         return [$tag, true];
@@ -79,10 +79,16 @@ class VisitorTag
     }
 
     /**
-     * Queue the visitor cookie. The duration is configured in seconds, the cookie jar takes minutes.
+     * Queue the visitor cookie, only for a request that is tracked (VisitorTracking::shouldTrack()), so
+     * an event made for a request that is not, such as one without the consent the site needs, sets
+     * no cookie. The duration is configured in seconds, the cookie jar takes minutes.
      */
-    private function queueCookie(string $tag): void
+    private function queueCookie(Request $request, string $tag): void
     {
+        if (! VisitorTracking::shouldTrack($request)) {
+            return;
+        }
+
         Cookie::queue(
             config('visitor-tracking.cookie_name'),
             $tag,

@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use NiekPH\LaravelVisitorTracking\Consent\ConsentCategory;
+use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
+use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
 use NiekPH\LaravelVisitorTracking\Models\Visitor;
 use NiekPH\LaravelVisitorTracking\Models\VisitorEvent;
 use NiekPH\LaravelVisitorTracking\TrackingEvents\IdentifyEvent;
@@ -78,10 +81,17 @@ class VisitorTracking
     }
 
     /**
-     * Whether the request is tracked.
+     * Whether the request is tracked. With the cookie notice and without own statistics without
+     * consent (visitor-tracking.consent.analytics_without_consent), only after consent for
+     * statistics; then the callback of trackWhen() decides.
      */
     public static function shouldTrack(Request $request): bool
     {
+        if (! CookieStatement::analyticsWithoutConsent()
+            && CookieConsent::fromRequest($request)?->allows(ConsentCategory::STATISTICS) !== true) {
+            return false;
+        }
+
         if (static::$trackWhen === null) {
             return true;
         }

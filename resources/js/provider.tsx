@@ -1,0 +1,304 @@
+import type { PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { router, usePage } from "@inertiajs/react";
+import type {
+    ConsentCategories,
+    ConsentChoice,
+    ConsentMethod,
+    ConsentState,
+    ConsentTool,
+    StandardEventName,
+    TrackedEvent,
+    TrackedEventData,
+    TrackingState,
+    TrackOptions,
+} from "./consent.js";
+import { activateConsentScripts, clearConsentStorage, consentCategories, everyCategory, xsrfToken } from "./consent.js";
+import type { ConsentTexts } from "./texts.js";
+import { consentTextsFor } from "./texts.js";
+
+type CookieConsentContextType = {
+    /** The choice in the notice; null while it still has to ask. */
+    choice: ConsentChoice | null;
+    /** What is allowed now. */
+    allowed: ConsentCategories;
+    /** Per category the parties that need consent for it. */
+    parties: ConsentState["parties"];
+    settingsOpen: boolean;
+    openSettings: () => void;
+    closeSettings: () => void;
+    /** Resolves true once the choice is stored, false when it did not go through. */
+    save: (allowed: ConsentCategories, method: ConsentMethod) => Promise<boolean>;
+    saving: boolean;
+    /** The last save did not go through. */
+    failed: boolean;
+    /**
+     * The scripts that the last choice on this page started, by their key. They get the page events
+     * of track() again by themselves. Null until a choice starts one.
+     */
+    startedScripts: string[] | null;
+    /**
+     * Sends an event to every tool that the script settings let measure events and that is on the page; a
+     * tool without consent is not on it. Returns the event id, for the server to send the same event
+     * with.
+     */
+    track: (name: StandardEventName | (string & {}), data?: TrackedEventData, options?: TrackOptions) => string;
+    /** The url of the cookie statement, for the links in the notice. */
+    statementUrl: string;
+    texts: ConsentTexts;
+};
+
+const CookieConsentContext = createContext<CookieConsentContextType | null>(null);
+
+type Props = PropsWithChildren<{
+    /** Where a choice goes (Consent::routes()). */
+    endpoint?: string;
+    /** The cookie statement page. */
+    statementUrl?: string;
+    /** The language of the notice, such as "nl" or "en". */
+    locale?: string;
+    /** The tools on the page that hear about the choice and get events, such as the pixels of the registry. */
+    tools?: ConsentTool[];
+    /** The currency of events without one. */
+    currency?: string;
+    /** Words of the notice and the statement to change, for the language of the locale prop. */
+    texts?: Partial<ConsentTexts>;
+}>;
+
+/** The events that describe the page itself: a tool that starts after consent still gets them. */
+const pageEvents: string[] = ["page_view", "view_item"];
+
+function newEventId(): string {
+    return typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+const emptyParties: ConsentState["parties"] = { functional: [], statistics: [], marketing: [] };
+
+/**
+ * The choice in the cookie notice on the frontend. It reads the shared props "consent" and
+ * "tracking". The server renders the scripts that need consent as inert templates; a choice is
+ * saved as proof, starts what it allows at once, and after a withdrawal clears what the tools
+ * stored and loads the page again, so nothing keeps running.
+ */
+export function CookieConsentProvider({
+    children,
+    endpoint = "/cookie-consent",
+    statementUrl = "/cookies",
+    locale,
+    tools = [],
+    currency = "EUR",
+    texts: ownTexts,
+}: Props) {
+    const { consent, tracking } = usePage<{ consent?: ConsentState; tracking?: TrackingState }>().props;
+    const texts = useMemo(() => ({ ...consentTextsFor(locale), ...ownTexts }), [locale, ownTexts]);
+    const parties = consent?.parties ?? emptyParties;
+    const storage = consent?.storage;
+    const visitorIds = tracking?.visitor_ids;
+    const trackedEvents = tracking?.events;
+    const trackedEventsRef = useRef(trackedEvents);
+    // The events of this page that a tool starting after consent should still get, with the url they belong to.
+    const replayable = useRef<{ url: string; event: TrackedEvent }[]>([]);
+
+    trackedEventsRef.current = trackedEvents;
+
+    const serverCategories = consent?.choice?.categories;
+    // The same choice as a stable value, so the effect below only runs when it changes.
+    const serverKey = serverCategories ? JSON.stringify(serverCategories) : null;
+    const serverChoice = useMemo<ConsentCategories | null>(
+        () => (serverKey === null ? null : { ...everyCategory(false), ...(JSON.parse(serverKey) as Partial<ConsentCategories>) }),
+        [serverKey],
+    );
+    // A choice saved on this page, before the next page brings it from the server.
+    const [saved, setSaved] = useState<ConsentChoice | null>(null);
+    const choice = saved ?? consent?.choice ?? null;
+    const allowedKey = JSON.stringify(choice?.categories ?? {});
+    const allowed: ConsentCategories = useMemo(
+        () => ({ ...everyCategory(false), ...(JSON.parse(allowedKey) as Partial<ConsentCategories>) }),
+        [allowedKey],
+    );
+    const allowedNow = useRef(allowed);
+    const toolsRef = useRef(tools);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [startedScripts, setStartedScripts] = useState<string[] | null>(null);
+
+    toolsRef.current = tools;
+
+    const send = useCallback((event: TrackedEvent, only?: string[]) => {
+        for (const tool of toolsRef.current) {
+            if (tool.track && trackedEventsRef.current?.[tool.key] === true && (!only || only.includes(tool.key))) {
+                try {
+                    tool.track(event);
+                } catch (error) {
+                    console.error(`error tracking ${event.name} at ${tool.key}`, error);
+                }
+            }
+        }
+    }, []);
+
+    const track = useCallback<CookieConsentContextType["track"]>(
+        (name, data = {}, options = {}) => {
+            const items = data.items ?? [];
+            const event: TrackedEvent = {
+                name,
+                eventId: options.eventId ?? newEventId(),
+                valueInCents:
+                    data.valueInCents ??
+                    (items.some((item) => item.priceInCents !== undefined)
+                        ? items.reduce((sum, item) => sum + (item.priceInCents ?? 0) * (item.quantity ?? 1), 0)
+                        : undefined),
+                currency: data.currency ?? currency,
+                items,
+                searchTerm: data.searchTerm,
+                properties: data.properties ?? {},
+            };
+
+            send(event);
+
+            if (options.replayOnConsent ?? pageEvents.includes(name)) {
+                const url = window.location.href;
+
+                replayable.current = [...replayable.current.filter((entry) => entry.url === url), { url, event }];
+            }
+
+            return event.eventId;
+        },
+        [send, currency],
+    );
+
+    const identifyTools = useCallback(() => {
+        for (const tool of toolsRef.current) {
+            const visitorId = visitorIds?.[tool.key];
+
+            if (tool.identify && visitorId && allowedNow.current[tool.category]) {
+                tool.identify(visitorId);
+            }
+        }
+    }, [visitorIds]);
+
+    useEffect(() => {
+        allowedNow.current = allowed;
+        identifyTools();
+    }, [allowed, identifyTools]);
+
+    // The scripts the server started get the choice.
+    useEffect(() => {
+        if (serverChoice) {
+            toolsRef.current.forEach((tool) => tool.applyConsent?.(serverChoice));
+        }
+    }, [serverChoice]);
+
+    // A tool may ask for the visitor id on every page, and an Inertia visit does not load the page again.
+    useEffect(() => router.on("navigate", identifyTools), [identifyTools]);
+
+    const save = useCallback<CookieConsentContextType["save"]>(
+        async (next, method) => {
+            const previous = allowed;
+
+            setSaving(true);
+            setFailed(false);
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-XSRF-TOKEN": xsrfToken(),
+                    },
+                    body: JSON.stringify({ categories: next, method }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Status ${response.status}`);
+                }
+
+                const body = (await response.json()) as { consent: ConsentState };
+                const stored = body.consent.choice;
+
+                if (!stored) {
+                    throw new Error("No choice stored");
+                }
+
+                const withdrawn = consentCategories.filter((category) => previous[category] && !stored.categories[category]);
+
+                if (withdrawn.length > 0) {
+                    // What already runs cannot be stopped: clear what it stored and start again without it.
+                    toolsRef.current.forEach((tool) => tool.applyConsent?.(stored.categories));
+                    await clearConsentStorage(withdrawn.flatMap((category) => storage?.[category] ?? []));
+                    window.location.reload();
+
+                    return true;
+                }
+
+                setSaved(stored);
+                setSettingsOpen(false);
+
+                const started = activateConsentScripts(stored.categories);
+                toolsRef.current.forEach((tool) => tool.applyConsent?.(stored.categories));
+
+                if (started.length > 0) {
+                    setStartedScripts(started);
+
+                    // The tools that start now missed the events of this page: they get them with the same ids.
+                    replayable.current
+                        .filter((entry) => entry.url === window.location.href)
+                        .forEach((entry) => send(entry.event, started));
+                }
+
+                return true;
+            } catch (error) {
+                console.error("error saving cookie consent", error);
+                setFailed(true);
+
+                return false;
+            } finally {
+                setSaving(false);
+            }
+        },
+        [allowed, storage, endpoint, send],
+    );
+
+    const openSettings = useCallback(() => {
+        setFailed(false);
+        setSettingsOpen(true);
+    }, []);
+
+    const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
+    const value = useMemo(
+        () => ({
+            choice,
+            allowed,
+            parties,
+            settingsOpen,
+            openSettings,
+            closeSettings,
+            save,
+            saving,
+            failed,
+            startedScripts,
+            track,
+            statementUrl,
+            texts,
+        }),
+        [choice, allowed, parties, settingsOpen, openSettings, closeSettings, save, saving, failed, startedScripts, track, statementUrl, texts],
+    );
+
+    return <CookieConsentContext.Provider value={value}>{children}</CookieConsentContext.Provider>;
+}
+
+export function useCookieConsent(): CookieConsentContextType {
+    const context = useContext(CookieConsentContext);
+
+    if (!context) {
+        throw new Error("useCookieConsent must be used within a CookieConsentProvider");
+    }
+
+    return context;
+}

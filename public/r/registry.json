@@ -1,0 +1,82 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry.json",
+    "name": "laravel-visitor-tracking",
+    "homepage": "https://github.com/niek-ph/laravel-visitor-tracking",
+    "items": [
+        {
+            "name": "cookie-notice",
+            "type": "registry:component",
+            "title": "Cookie notice",
+            "description": "The banner until a choice, the settings dialog and the button for the footer.",
+            "dependencies": [
+                "@niek-ph/laravel-visitor-tracking",
+                "@inertiajs/react",
+                "lucide-react"
+            ],
+            "registryDependencies": [
+                "button",
+                "dialog",
+                "switch"
+            ],
+            "files": [
+                {
+                    "path": "registry/cookie-notice/cookie-notice.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "registry/cookie-notice/cookie-settings-button.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "cookie-statement",
+            "type": "registry:component",
+            "title": "Cookie statement",
+            "description": "The choice of the visitor and every cookie per category and service, from CookieStatement::categories().",
+            "registryDependencies": [
+                "button"
+            ],
+            "files": [
+                {
+                    "path": "registry/cookie-statement/cookie-statement.tsx",
+                    "type": "registry:component"
+                }
+            ],
+            "dependencies": [
+                "@niek-ph/laravel-visitor-tracking",
+                "@inertiajs/react"
+            ]
+        },
+        {
+            "name": "script-settings",
+            "type": "registry:component",
+            "title": "Scripts en pixels",
+            "description": "The script settings: the page that turns services on and off and changes their ids (Consent::scriptSettingsRoutes()).",
+            "dependencies": [
+                "@niek-ph/laravel-visitor-tracking",
+                "@inertiajs/react",
+                "lucide-react"
+            ],
+            "registryDependencies": [
+                "alert",
+                "badge",
+                "button",
+                "dialog",
+                "input",
+                "label",
+                "switch"
+            ],
+            "files": [
+                {
+                    "path": "registry/script-settings/script-settings.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "registry/script-settings/script-identifier-dialog.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        }
+    ]
+}

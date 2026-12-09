@@ -1,0 +1,80 @@
+<?php
+
+namespace NiekPH\LaravelVisitorTracking\Consent\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
+use NiekPH\LaravelVisitorTracking\Consent\CookieConsentEvent;
+use NiekPH\LaravelVisitorTracking\VisitorTracking;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Records the choice in the cookie notice with the visitor: at the first page of a visit, and when it
+ * changes. The session remembers what was recorded, so a page costs no query and no extra request.
+ * Add it to the web middleware of the site, after the session starts.
+ *
+ * A choice that is already there at the first page of a visit was made in an earlier one: it is
+ * recorded as remembered. The session also remembers a visit without a choice, so a choice that
+ * shows up later in it counts as made in it.
+ */
+class TrackCookieConsent
+{
+    private const string SESSION_KEY = 'visitor_tracking_cookie_consent';
+
+    /**
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! $request->hasSession()) {
+            return $next($request);
+        }
+
+        $session = $request->session();
+        $consent = CookieConsent::fromRequest($request);
+
+        if (! $consent instanceof CookieConsent) {
+            if (! $session->has(self::SESSION_KEY)) {
+                $session->put(self::SESSION_KEY, false);
+            }
+        } elseif (self::changed($session->get(self::SESSION_KEY), $consent->toArray())) {
+            self::record($request, $consent, remembered: ! $session->has(self::SESSION_KEY));
+        } else {
+            $session->put(self::SESSION_KEY, $consent->toArray());
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * Whether the choice differs from the one recorded in this visit. A category that the recorded
+     * one does not have yet, after an update of the package, is no new choice.
+     *
+     * @param  array<string, bool>  $current
+     */
+    private static function changed(mixed $recorded, array $current): bool
+    {
+        if (! is_array($recorded)) {
+            return true;
+        }
+
+        return array_diff_assoc(array_intersect_key($current, $recorded), $recorded) !== []
+            || array_diff_key($recorded, $current) !== [];
+    }
+
+    /**
+     * Records a choice now, such as one just made in the notice, with how it was made.
+     */
+    public static function record(Request $request, CookieConsent $consent, ?string $method = null, bool $remembered = false): void
+    {
+        // Making the event sets the visitor cookie, so not for a request that is not tracked.
+        if (VisitorTracking::shouldTrack($request)) {
+            VisitorTracking::track(new CookieConsentEvent($request, $consent, $method, $remembered));
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->put(self::SESSION_KEY, $consent->toArray());
+        }
+    }
+}

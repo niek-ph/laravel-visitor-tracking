@@ -1,0 +1,50 @@
+{
+    "name": "@niek-ph/laravel-visitor-tracking",
+    "version": "0.0.0",
+    "description": "The browser side of the cookie notice of niek-ph/laravel-visitor-tracking: consent, track() and the pixels.",
+    "keywords": [
+        "laravel",
+        "inertia",
+        "react",
+        "cookie consent",
+        "pixels"
+    ],
+    "homepage": "https://github.com/niek-ph/laravel-visitor-tracking",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/niek-ph/laravel-visitor-tracking.git"
+    },
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "prepack": "npm run build"
+    },
+    "peerDependencies": {
+        "@inertiajs/react": "^2.0.0 || ^3.0.0",
+        "react": "^18.0.0 || ^19.0.0"
+    },
+    "devDependencies": {
+        "@inertiajs/react": "^3.11.0",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2"
+    }
+}

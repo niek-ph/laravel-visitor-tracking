@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The users table that visitors.user_id refers to. Postgres and MySQL need it for the foreign key.
+ * Whoever changes an id in the script settings confirms it with their password.
  */
 return new class extends Migration
 {
@@ -13,6 +14,8 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            $table->string('name')->nullable();
+            $table->string('password')->nullable();
         });
     }
 
