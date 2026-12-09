@@ -1,11 +1,21 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
+use NiekPH\LaravelVisitorTracking\Consent\Services\Clarity;
+use NiekPH\LaravelVisitorTracking\Consent\Services\Meta;
+use NiekPH\LaravelVisitorTracking\Consent\Services\TikTok;
+use NiekPH\LaravelVisitorTracking\Consent\Services\WebwinkelKeur;
+use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
 use NiekPH\LaravelVisitorTracking\Tests\TestCase;
+use NiekPH\LaravelVisitorTracking\TrackingEvents\TrackingEvent;
 
 uses(TestCase::class)->in(__DIR__);
 
@@ -31,6 +41,11 @@ function visitorTrackingMigration(): object
     return include __DIR__.'/../database/migrations/create_visitor_tracking_tables.php.stub';
 }
 
+function consentMigration(): object
+{
+    return include __DIR__.'/../database/migrations/create_visitor_tracking_consent_tables.php.stub';
+}
+
 function createAccountsTable(string $table, string $idType): void
 {
     Schema::dropIfExists($table);
@@ -46,6 +61,7 @@ function createAccountsTable(string $table, string $idType): void
  */
 function startWithoutVisitorTrackingTables(): void
 {
+    consentMigration()->down();
     visitorTrackingMigration()->down();
 
     if (! Schema::hasTable('users')) {
@@ -65,8 +81,55 @@ function restoreDefaultVisitorTrackingSchema(): void
     Config::set('visitor-tracking.database.tables', ['visitors' => 'visitors', 'visitor_events' => 'visitor_events']);
     Config::set('visitor-tracking.users', ['id_type' => 'bigInteger', 'table' => 'users', 'column' => 'id']);
 
+    Config::set('visitor-tracking.consent.tables', ['consent_records' => 'consent_records', 'tracking_script_settings' => 'tracking_script_settings']);
+
     $migration = visitorTrackingMigration();
+    consentMigration()->down();
     $migration->down();
     Schema::dropIfExists('tracked_accounts');
     $migration->up();
+    consentMigration()->up();
+}
+
+/**
+ * The services of the site, each with its id from the config.
+ *
+ * @param  array<class-string, string|null>  $services
+ */
+function useConsentServices(array $services = [
+    WebwinkelKeur::class => '1234567',
+    Meta::class => '123456789012345',
+    TikTok::class => 'C1A2B3C4D5E6F7G8H9I0',
+    Clarity::class => 'ab12cd34ef',
+]): void
+{
+    Config::set('visitor-tracking.consent.services', $services);
+    app()->forgetScopedInstances();
+}
+
+/**
+ * The value of the consent cookie, for a choice given now for the services that are on.
+ *
+ * @param  array<string, list<string>>|null  $parties
+ */
+function consentCookieValue(bool $statistics, bool $marketing, ?array $parties = null, ?string $version = null): string
+{
+    return new CookieConsent(
+        statistics: $statistics,
+        marketing: $marketing,
+        id: (string) Str::uuid(),
+        givenAt: CarbonImmutable::now(),
+        version: $version ?? CookieConsent::currentVersion(),
+        parties: $parties ?? resolve(TrackingScripts::class)->consentParties(),
+    )->toCookieValue();
+}
+
+/**
+ * The tracking events queued so far, in order.
+ *
+ * @return Collection<int, TrackingEvent>
+ */
+function queuedTrackingEvents(): Collection
+{
+    return Queue::pushed(InsertEventsJob::class)->flatMap(fn (InsertEventsJob $job) => $job->events)->values();
 }

@@ -1,5 +1,6 @@
 <?php
 
+use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
 use NiekPH\LaravelVisitorTracking\Models\Visitor;
 use NiekPH\LaravelVisitorTracking\Models\VisitorEvent;
 
@@ -148,6 +149,104 @@ return [
         'tables' => [
             'visitors' => 'visitors',
             'visitor_events' => 'visitor_events',
+        ],
+    ],
+
+    /**
+     * The cookie notice, opt-in: nothing of it runs until the site adds Consent::routes(), the
+     * TrackCookieConsent middleware, <x-visitor-tracking::scripts /> and the frontend from the
+     * registry. Publish its migration with the tag visitor-tracking-consent-migrations.
+     */
+    'consent' => [
+        /**
+         * The cookie with the choice of the visitor.
+         */
+        'cookie' => 'consent',
+
+        /**
+         * The version of the cookie statement the notice asks consent for. Raise it when a purpose
+         * changes: everyone is asked again. A new service in a category already asks again by itself.
+         */
+        'version' => '1',
+
+        /**
+         * How many days a choice counts; then the notice asks again.
+         */
+        'days' => 365,
+
+        /**
+         * How many months the proof of a choice (ConsentRecord) is kept, then pruned (model:prune).
+         */
+        'record_retention_months' => 36,
+
+        /**
+         * Ways to make a choice besides accept_all, reject_all and custom, such as a question after a
+         * sign-up for the newsletter. Stored with the proof.
+         */
+        'methods' => [],
+
+        /**
+         * The auth guard whose user is stored with the proof. Leave null for the default guard.
+         */
+        'guard' => null,
+
+        /**
+         * Whether the visitor tracking counts visits without consent, in totals only, as a site may
+         * with analytical cookies that have little effect on privacy (article 11.7a of the Dutch
+         * Telecommunications Act). The statement then lists the visitor cookie as needing no
+         * consent. Set false when the site tracks only with consent (VisitorTracking::trackWhen()).
+         */
+        'analytics_without_consent' => true,
+
+        /**
+         * The third party scripts and pixels in the head, in the order they load, each with its id at
+         * the tool. An admin turns them off or changes the id on "Scripts en pixels". A service
+         * without an id does not load. Example:
+         *
+         * \NiekPH\LaravelVisitorTracking\Consent\Services\Meta::class => env('META_PIXEL_ID'),
+         * \NiekPH\LaravelVisitorTracking\Consent\Services\TikTok::class => env('TIKTOK_PIXEL_ID'),
+         * \NiekPH\LaravelVisitorTracking\Consent\Services\Klaviyo::class => env('KLAVIYO_PUBLIC_KEY'),
+         * \NiekPH\LaravelVisitorTracking\Consent\Services\Clarity::class => env('CLARITY_PROJECT_ID'),
+         * \NiekPH\LaravelVisitorTracking\Consent\Services\WebwinkelKeur::class => env('WEBWINKELKEUR_ID'),
+         */
+        'services' => [],
+
+        /**
+         * The site itself, as the cookie statement names it. Leave name null for the app name.
+         */
+        'owner' => [
+            'name' => null,
+            'company' => null,
+            'privacy_url' => '/privacy',
+        ],
+
+        /**
+         * The admin page "Scripts en pixels" (Consent::adminRoutes()).
+         */
+        'admin' => [
+            /**
+             * The Inertia page that shows it.
+             */
+            'page' => 'admin/settings/scripts',
+
+            /**
+             * The gate that may change the id of a service, such as a super admin. Without one nobody may.
+             */
+            'change_identifiers_gate' => 'change-tracking-script-ids',
+
+            /**
+             * The auth guard of the admins, to confirm their password. Leave null for the default guard.
+             */
+            'guard' => null,
+        ],
+
+        'tables' => [
+            'consent_records' => 'consent_records',
+            'tracking_script_settings' => 'tracking_script_settings',
+        ],
+
+        'models' => [
+            'consent_record' => ConsentRecord::class,
         ],
     ],
 

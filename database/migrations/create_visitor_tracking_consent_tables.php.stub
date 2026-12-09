@@ -1,0 +1,91 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * The cookie notice. consent_records: every choice, as proof of consent (GDPR article 7): which
+ * categories, how, for which version of the cookie statement and which services, in which language,
+ * when, and from which visitor or account. The id is the consent id the visitor sees; the IP
+ * address is shortened. tracking_script_settings: the services as set in the admin; a service
+ * without a row keeps its defaults.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $connection = config('visitor-tracking.database.connection');
+
+        Schema::connection($connection)->create($this->table('consent_records'), function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $this->foreignId($table, 'visitor_id', config('visitor-tracking.database.id_type', 'bigInteger'))
+                ->nullable()->index()->constrained(config('visitor-tracking.database.tables.visitors', 'visitors'))->nullOnDelete();
+            $this->userColumn($table, 'user_id');
+            $table->boolean('statistics');
+            $table->boolean('marketing');
+            $table->string('method', 20);
+            $table->string('version', 20);
+            // The services the notice named per category at that moment: a new one asks again.
+            $table->json('parties')->nullable();
+            $table->string('locale', 10)->nullable();
+            $table->string('ip_address', 45)->nullable();
+            $table->string('user_agent', 500)->nullable();
+            $table->timestamp('created_at')->index();
+        });
+
+        Schema::connection($connection)->create($this->table('tracking_script_settings'), function (Blueprint $table) {
+            $table->id();
+            $table->string('script')->unique();
+            $table->boolean('enabled')->default(true);
+            $table->boolean('tracks_events')->default(true);
+            $table->boolean('links_visitors')->default(true);
+            $table->string('identifier')->nullable();
+            $table->string('previous_identifier')->nullable();
+            $this->userColumn($table, 'identifier_changed_by');
+            $table->timestamp('identifier_changed_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        $connection = config('visitor-tracking.database.connection');
+
+        Schema::connection($connection)->dropIfExists($this->table('tracking_script_settings'));
+        Schema::connection($connection)->dropIfExists($this->table('consent_records'));
+    }
+
+    private function table(string $table): string
+    {
+        return config("visitor-tracking.consent.tables.$table", $table);
+    }
+
+    /**
+     * A nullable, indexed link to the users table that is emptied when the user goes.
+     */
+    private function userColumn(Blueprint $table, string $column): void
+    {
+        $users = config('visitor-tracking.users', []);
+
+        $this->foreignId($table, $column, $users['id_type'] ?? 'bigInteger')
+            ->nullable()
+            ->index()
+            ->references($users['column'] ?? 'id')
+            ->on($users['table'] ?? 'users')
+            ->nullOnDelete();
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function foreignId(Blueprint $table, string $column, string $type): \Illuminate\Database\Schema\ForeignIdColumnDefinition
+    {
+        return match ($type) {
+            'uuid' => $table->foreignUuid($column),
+            'ulid' => $table->foreignUlid($column),
+            'bigInteger' => $table->foreignId($column),
+            default => throw new \Exception('Invalid id type. Must be uuid, ulid or bigInteger.'),
+        };
+    }
+};
