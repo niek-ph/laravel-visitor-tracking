@@ -2,7 +2,7 @@
 
 /**
  * Per service its texts: label, description, identifier_label, identifier_warning, events_description
- * and visitor_linking_description for the admin; name, company, location, purpose, privacy_url, note
+ * and visitor_linking_description for the script settings; name, company, location, purpose, privacy_url, note
  * and items for the cookie notice and statement. Override a line in
  * lang/vendor/visitor-tracking/en/services.php, or add a service of the site there.
  */
@@ -68,7 +68,7 @@ return [
         'description' => 'Heatmaps and session recordings.',
         'identifier_label' => 'Project ID',
         'events_description' => 'Marks recordings in which someone takes an important step, so you can filter on them.',
-        'visitor_linking_description' => 'Every visitor in the admin then shows their Clarity ID. Paste it in Clarity to see all their recordings. Only after consent for statistics.',
+        'visitor_linking_description' => 'Every visitor in your overview of visitors then shows their Clarity ID. Paste it in Clarity to see all their recordings. Only after consent for statistics.',
         'name' => 'Microsoft Clarity',
         'company' => 'Microsoft Corporation',
         'location' => 'United States',

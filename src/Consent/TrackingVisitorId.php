@@ -9,7 +9,7 @@ use NiekPH\LaravelVisitorTracking\VisitorTracking;
 /**
  * The pseudonymous id that links a visitor of the visitor tracking to a tool such as Clarity, Meta
  * or TikTok: an HMAC of the visitor tag with the app key. The tag itself, which can hold an account
- * id, never leaves the site, and an admin works out the same id for a visitor to look them up there.
+ * id, never leaves the site, and the site works out the same id for a visitor to look them up there.
  */
 final class TrackingVisitorId
 {

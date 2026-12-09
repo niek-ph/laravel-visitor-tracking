@@ -9,7 +9,7 @@ use Illuminate\Foundation\Auth\User;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 
 /**
- * A service in the head of the site as set in the admin. A service without a row keeps its
+ * A service in the head of the site as set in the script settings. A service without a row keeps its
  * defaults: on, measuring events, sending the visitor id, with the id from the config. Read through
  * TrackingScripts, which caches these rows; that cache is cleared whenever a row is saved.
  *
@@ -48,7 +48,7 @@ class TrackingScriptSetting extends Model
     }
 
     /**
-     * The super admin who last changed the id.
+     * The user who last changed the id.
      */
     public function identifierChangedBy(): BelongsTo
     {

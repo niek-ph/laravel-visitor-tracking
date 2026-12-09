@@ -17,7 +17,7 @@ const { CookieConsentProvider, useCookieConsent } = await import("../../resource
 afterEach(() => vi.unstubAllGlobals());
 
 describe("track()", () => {
-    it("sends to the tools the admin lets measure, with one event id and the value of the items", () => {
+    it("sends to the tools the script settings let measure, with one event id and the value of the items", () => {
         vi.stubGlobal("window", { location: { href: "https://example.test/p" } });
         const seen: Record<string, TrackedEvent[]> = { meta: [], tiktok: [], clarity: [] };
         const tool = (key: string, category: "statistics" | "marketing"): ConsentTool => ({ key, category, track: (event) => seen[key].push(event) });

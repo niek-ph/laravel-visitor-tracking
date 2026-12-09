@@ -36,7 +36,7 @@
         "phpstan/phpstan-phpunit": "^2.0"
     },
     "suggest": {
-        "inertiajs/inertia-laravel": "For the admin page \"Scripts en pixels\" of the cookie notice (Consent::adminRoutes())."
+        "inertiajs/inertia-laravel": "For the script settings, the page \"Scripts en pixels\" of the cookie notice (Consent::scriptSettingsRoutes())."
     },
     "autoload": {
         "psr-4": {

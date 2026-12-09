@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     useConsentServices();
     app()->setLocale('nl');
-    $this->admin = User::query()->create(['name' => 'Ada', 'password' => 'geheim-wachtwoord']);
+    $this->user = User::query()->create(['name' => 'Ada', 'password' => 'geheim-wachtwoord']);
 });
 
 function allowChangingIdentifiers(bool $allowed = true): void
@@ -34,25 +34,25 @@ function scriptToggles(array $overrides = []): array
 it('shows the services of the site with the urls under its own route names', function () {
     allowChangingIdentifiers(false);
 
-    $this->actingAs($this->admin)
-        ->get('/admin/settings/scripts')
+    $this->actingAs($this->user)
+        ->get('/settings/scripts')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('admin/settings/scripts')
+            ->component('settings/scripts')
             ->where('canChangeIdentifiers', false)
-            ->where('updateUrl', route('admin.settings.scripts.update'))
+            ->where('updateUrl', route('settings.scripts.update'))
             ->has('scripts', 4)
             ->where('scripts.1.key', 'meta')
             ->where('scripts.1.identifier', '123456789012345')
-            ->where('scripts.1.identifier_url', route('admin.settings.scripts.identifier.update', 'meta'))
+            ->where('scripts.1.identifier_url', route('settings.scripts.identifier.update', 'meta'))
             ->where('scripts.1.consent_category', 'marketing')
             ->where('scripts.0.supports_events', false));
 });
 
 it('saves which services are on, leaving off what a service does not support', function () {
-    $this->actingAs($this->admin)
-        ->put('/admin/settings/scripts', scriptToggles(['tiktok' => ['enabled' => false]]))
-        ->assertRedirect(route('admin.settings.scripts.edit'));
+    $this->actingAs($this->user)
+        ->put('/settings/scripts', scriptToggles(['tiktok' => ['enabled' => false]]))
+        ->assertRedirect(route('settings.scripts.edit'));
 
     expect(TrackingScriptSetting::query()->where('script', 'tiktok')->value('enabled'))->toBeFalse()
         ->and(TrackingScriptSetting::query()->where('script', 'webwinkelkeur')->value('tracks_events'))->toBeFalse()
@@ -64,38 +64,38 @@ it('changes an id only with the gate, the id typed twice and the password', func
 
     allowChangingIdentifiers(false);
 
-    $this->actingAs($this->admin)->put('/admin/settings/scripts/meta/identifier', $request)->assertForbidden();
+    $this->actingAs($this->user)->put('/settings/scripts/meta/identifier', $request)->assertForbidden();
 
     allowChangingIdentifiers();
 
-    $this->actingAs($this->admin)
-        ->put('/admin/settings/scripts/meta/identifier', [...$request, 'password' => 'fout'])
+    $this->actingAs($this->user)
+        ->put('/settings/scripts/meta/identifier', [...$request, 'password' => 'fout'])
         ->assertSessionHasErrors(['password' => 'Dit wachtwoord klopt niet.']);
 
-    $this->actingAs($this->admin)
-        ->put('/admin/settings/scripts/meta/identifier', $request)
-        ->assertRedirect(route('admin.settings.scripts.edit'));
+    $this->actingAs($this->user)
+        ->put('/settings/scripts/meta/identifier', $request)
+        ->assertRedirect(route('settings.scripts.edit'));
 
     $setting = TrackingScriptSetting::query()->where('script', 'meta')->sole();
 
     expect($setting->identifier)->toBe('987654321098765')
         ->and($setting->previous_identifier)->toBe('123456789012345')
-        ->and($setting->identifier_changed_by)->toBe($this->admin->id)
+        ->and($setting->identifier_changed_by)->toBe($this->user->id)
         ->and(resolve(TrackingScripts::class)->identifier('meta'))->toBe('987654321098765');
 });
 
 it('refuses an id in another form than the tool uses', function () {
     allowChangingIdentifiers();
 
-    $this->actingAs($this->admin)
-        ->put('/admin/settings/scripts/meta/identifier', ['identifier' => 'abc', 'identifier_confirmation' => 'abc', 'password' => 'geheim-wachtwoord'])
+    $this->actingAs($this->user)
+        ->put('/settings/scripts/meta/identifier', ['identifier' => 'abc', 'identifier_confirmation' => 'abc', 'password' => 'geheim-wachtwoord'])
         ->assertSessionHasErrors(['identifier' => 'Dit is geen geldige Pixel-ID. Zo ziet die eruit: 123456789012345.']);
 });
 
 it('knows no service the site does not have', function () {
     allowChangingIdentifiers();
 
-    $this->actingAs($this->admin)
-        ->put('/admin/settings/scripts/klaviyo/identifier', ['identifier' => 'AbC123', 'identifier_confirmation' => 'AbC123', 'password' => 'geheim-wachtwoord'])
+    $this->actingAs($this->user)
+        ->put('/settings/scripts/klaviyo/identifier', ['identifier' => 'AbC123', 'identifier_confirmation' => 'AbC123', 'password' => 'geheim-wachtwoord'])
         ->assertNotFound();
 });

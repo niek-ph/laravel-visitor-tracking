@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The users table that visitors.user_id refers to. Postgres and MySQL need it for the foreign key.
- * The admin of "Scripts en pixels" confirms a change with their password.
+ * Whoever changes an id in the script settings confirms it with their password.
  */
 return new class extends Migration
 {

@@ -24,7 +24,7 @@ afterEach(function () {
     VisitorTracking::trackWhen(null);
 });
 
-it('loads a service of the site with an id until an admin turns it off', function () {
+it('loads a service of the site with an id until it is turned off in the script settings', function () {
     $scripts = resolve(TrackingScripts::class);
 
     expect($scripts->shouldLoad('meta'))->toBeTrue()
@@ -36,7 +36,7 @@ it('loads a service of the site with an id until an admin turns it off', functio
     expect(resolve(TrackingScripts::class)->shouldLoad('meta'))->toBeFalse();
 });
 
-it('uses the id an admin set instead of the one from the config', function () {
+it('uses the id set in the script settings instead of the one from the config', function () {
     $setting = TrackingScriptSetting::query()->firstOrNew(['script' => 'klaviyo']);
     $setting->forceFill(['identifier' => 'AbC123'])->save();
 
@@ -55,7 +55,7 @@ it('names per category the services in the head that need consent', function () 
     ]);
 });
 
-it('sends events and the visitor id only as an admin set it', function () {
+it('sends events and the visitor id only as the script settings say', function () {
     TrackingScriptSetting::query()->create(['script' => 'meta', 'tracks_events' => false]);
     TrackingScriptSetting::query()->create(['script' => 'clarity', 'links_visitors' => false]);
 

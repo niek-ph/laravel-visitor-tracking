@@ -29,13 +29,13 @@ it('runs what the visitor allowed right away, with the choice for Clarity', func
         ->toContain('<template data-consent="marketing" data-script="meta">');
 });
 
-it('leaves out a service an admin turned off', function () {
+it('leaves out a service turned off in the script settings', function () {
     TrackingScriptSetting::query()->create(['script' => 'meta', 'enabled' => false]);
 
     expect($this->get('/with-scripts')->getContent())->not->toContain('data-script="meta"');
 });
 
-it('sends the visitor id with the Meta pixel only when an admin lets it', function () {
+it('sends the visitor id with the Meta pixel only when the script settings let it', function () {
     $metaScript = fn (): string => str($this->get('/with-scripts')->getContent())->betweenFirst('id="meta-pixel-script"', '</script>')->toString();
 
     expect($metaScript())->toContain('external_id:');

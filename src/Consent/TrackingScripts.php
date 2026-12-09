@@ -10,7 +10,7 @@ use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 
 /**
  * The services in the head of the site: those in the config (visitor-tracking.consent.services), as
- * set in the admin on "Scripts en pixels". The settings are cached until one is saved and read at
+ * set in the script settings. The settings are cached until one is saved and read at
  * most once per request (a scoped binding), so a page costs one cache read and no query.
  */
 class TrackingScripts
@@ -80,7 +80,7 @@ class TrackingScripts
     }
 
     /**
-     * The id of the service at the tool: the one a super admin set, or else the one from the config.
+     * The id of the service at the tool: the one set in the script settings, or else the one from the config.
      */
     public function identifier(string|ConsentService $service): ?string
     {
@@ -92,7 +92,7 @@ class TrackingScripts
     }
 
     /**
-     * Whether the id was changed in the admin instead of coming from the config.
+     * Whether the id was changed in the script settings instead of coming from the config.
      */
     public function identifierIsChanged(string|ConsentService $service): bool
     {
@@ -100,7 +100,7 @@ class TrackingScripts
     }
 
     /**
-     * Whether the service is on: until an admin turns it off.
+     * Whether the service is on: until it is turned off in the script settings.
      */
     public function isEnabled(string|ConsentService $service): bool
     {
@@ -218,7 +218,7 @@ class TrackingScripts
     }
 
     /**
-     * The settings of the services as saved in the admin, by key.
+     * The settings of the services as saved in the script settings, by key.
      *
      * @return array{enabled: bool, tracks_events: bool, links_visitors: bool, identifier: string|null}|null
      */

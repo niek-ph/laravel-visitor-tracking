@@ -16,12 +16,12 @@ use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 
 /**
- * "Scripts en pixels", an Inertia page (visitor-tracking.consent.admin.page): per service in the head
+ * "Scripts en pixels", an Inertia page (visitor-tracking.consent.script_settings.page): per service in the head
  * of the site whether it is on, measures events and links visitors to the visitor tracking, and its
  * id. Whoever may open the page turns services on and off; only the gate changes an id, confirmed
  * twice. Needs inertiajs/inertia-laravel.
  *
- * The routes come from Consent::adminRoutes(); the name prefix of their group is taken from the
+ * The routes come from Consent::scriptSettingsRoutes(); the name prefix of their group is taken from the
  * route of the request, so the page links back to its own routes.
  */
 class TrackingScriptController extends Controller
@@ -34,7 +34,7 @@ class TrackingScriptController extends Controller
             ->keyBy('script');
         $prefix = $this->routePrefix($request, 'scripts.edit');
 
-        return Inertia::render((string) config('visitor-tracking.consent.admin.page', 'admin/settings/scripts'), [
+        return Inertia::render((string) config('visitor-tracking.consent.script_settings.page', 'settings/scripts'), [
             'scripts' => array_values(array_map(fn (ConsentService $service): array => $this->script(
                 $service,
                 $settings->get($service->key()),
@@ -52,7 +52,7 @@ class TrackingScriptController extends Controller
             TrackingScriptSetting::query()->updateOrCreate(['script' => $script], $setting);
         }
 
-        $this->flash(__('visitor-tracking::admin.saved'));
+        $this->flash(__('visitor-tracking::script_settings.saved'));
 
         return to_route($this->routePrefix($request, 'scripts.update').'scripts.edit');
     }
@@ -61,7 +61,7 @@ class TrackingScriptController extends Controller
     {
         $service = $request->service();
         /** @var Model $user */
-        $user = $request->user(config('visitor-tracking.consent.admin.guard'));
+        $user = $request->user(config('visitor-tracking.consent.script_settings.guard'));
         $previous = $trackingScripts->identifier($service);
 
         // A new row keeps the service as it was.
@@ -80,13 +80,13 @@ class TrackingScriptController extends Controller
             'user_id' => $user->getKey(),
         ]);
 
-        $this->flash(__('visitor-tracking::admin.identifier_changed', ['identifier' => $service->identifierLabel(), 'service' => $service->label()]));
+        $this->flash(__('visitor-tracking::script_settings.identifier_changed', ['identifier' => $service->identifierLabel(), 'service' => $service->label()]));
 
         return to_route($this->routePrefix($request, 'scripts.identifier.update').'scripts.edit');
     }
 
     /**
-     * Tells the admin it worked. Override it for another kind of message than an Inertia flash
+     * Tells the user it worked. Override it for another kind of message than an Inertia flash
      * "toast" of type success.
      */
     protected function flash(string $message): void
@@ -110,7 +110,7 @@ class TrackingScriptController extends Controller
             'identifier_example' => $service->identifierExample(),
             'identifier_warning' => $service->identifierWarning(),
             'identifier_url' => route($prefix.'scripts.identifier.update', $service->key()),
-            // Changed in the admin; otherwise the id comes from the config of the server.
+            // Changed in the script settings; otherwise the id comes from the config of the server.
             'identifier_changed' => $trackingScripts->identifierIsChanged($service) ? [
                 'by' => $changedBy instanceof Model ? $changedBy->getAttribute('name') : null,
                 'at' => $setting?->identifier_changed_at?->toIso8601String(),
@@ -130,7 +130,7 @@ class TrackingScriptController extends Controller
     }
 
     /**
-     * The name prefix of the group the routes are in, such as "admin.settings.".
+     * The name prefix of the group the routes are in, such as "settings.".
      */
     private function routePrefix(Request $request, string $name): string
     {

@@ -3,7 +3,7 @@ export type TrackingScriptItem = {
     key: string;
     label: string;
     description: string;
-    /** The id in use: changed in the admin, or else from the config. */
+    /** The id in use: changed in the script settings, or else from the config. */
     identifier: string | null;
     identifier_label: string;
     identifier_example: string;
@@ -29,9 +29,9 @@ export type TrackingScriptItem = {
 export type TrackingScriptToggles = Pick<TrackingScriptItem, "enabled" | "tracks_events" | "links_visitors">;
 
 /** The props of the page. */
-export type TrackingScriptsPageProps = {
+export type ScriptSettingsPageProps = {
     scripts: TrackingScriptItem[];
-    /** Only with the gate visitor-tracking.consent.admin.change_identifiers_gate. */
+    /** Only with the gate visitor-tracking.consent.script_settings.change_identifiers_gate. */
     canChangeIdentifiers: boolean;
     updateUrl: string;
 };

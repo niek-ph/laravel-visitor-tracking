@@ -136,7 +136,7 @@ export type TrackOptions = {
 
 /**
  * A tool on the page, such as a pixel: it hears about the choice, may take the visitor id once its
- * category is allowed, and gets the events the admin lets it measure ("Events meten").
+ * category is allowed, and gets the events the script settings let it measure ("Events meten").
  */
 export type ConsentTool = {
     /** The key of the service on the server, such as "clarity". */

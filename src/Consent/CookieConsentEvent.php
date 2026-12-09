@@ -17,7 +17,7 @@ class CookieConsentEvent extends TrackingEvent
     public const string NAME = 'cookie_consent';
 
     /**
-     * The kind of a remembered choice, for an admin that shows them apart.
+     * The kind of a remembered choice, for an overview that shows them apart.
      */
     public const string REMEMBERED = 'cookie_consent_remembered';
 

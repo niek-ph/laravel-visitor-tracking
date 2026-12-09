@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * The cookie notice. consent_records: every choice, as proof of consent (GDPR article 7): which
  * categories, how, for which version of the cookie statement and which services, in which language,
  * when, and from which visitor or account. The id is the consent id the visitor sees; the IP
- * address is shortened. tracking_script_settings: the services as set in the admin; a service
+ * address is shortened. tracking_script_settings: the services as set in the script settings; a service
  * without a row keeps its defaults.
  */
 return new class extends Migration

@@ -2,7 +2,7 @@
 
 /**
  * Per service its texts: label, description, identifier_label, identifier_warning, events_description
- * and visitor_linking_description for the admin; name, company, location, purpose, privacy_url, note
+ * and visitor_linking_description for the script settings; name, company, location, purpose, privacy_url, note
  * and items for the cookie notice and statement. Override a line in
  * lang/vendor/visitor-tracking/nl/services.php, or add a service of the site there.
  */
@@ -68,7 +68,7 @@ return [
         'description' => 'Heatmaps en sessie-opnames.',
         'identifier_label' => 'Project-ID',
         'events_description' => 'Markeert opnames waarin iemand een belangrijke stap zet, zodat je daarop filtert.',
-        'visitor_linking_description' => 'Bij elke bezoeker in de admin staat dan zijn Clarity-ID. Plak die in Clarity en je ziet al zijn opnames. Pas na toestemming voor statistieken.',
+        'visitor_linking_description' => 'Bij elke bezoeker in je overzicht van bezoekers staat dan zijn Clarity-ID. Plak die in Clarity en je ziet al zijn opnames. Pas na toestemming voor statistieken.',
         'name' => 'Microsoft Clarity',
         'company' => 'Microsoft Corporation',
         'location' => 'Verenigde Staten',

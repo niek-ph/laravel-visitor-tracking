@@ -1,5 +1,5 @@
 {{--
-    The services in the head of the site, as set in the admin on "Scripts en pixels" (TrackingScripts).
+    The services in the head of the site, as set in the script settings (TrackingScripts).
     A script that needs consent the visitor did not give is an inert <template>; the page starts it
     once they give it (the consent library of the registry). Put <x-visitor-tracking::scripts /> in the head.
 --}}

@@ -9,8 +9,8 @@ use NiekPH\LaravelVisitorTracking\Consent\StoredItem;
 /**
  * A third party script or pixel in the head of the site: what it is, which consent it waits for, its
  * id at the tool and what it stores in the browser. A site turns one on in the config
- * (visitor-tracking.consent.services); an admin turns it off or changes its id on "Scripts en
- * pixels" (TrackingScriptSetting).
+ * (visitor-tracking.consent.services); the script settings turn it off or change its id
+ * (TrackingScriptSetting).
  *
  * The texts come from the translations of the package, under services.<key>. A site adds its own
  * service by extending this class: it overrides the texts or adds them to
@@ -71,7 +71,7 @@ abstract class ConsentService
     }
 
     /**
-     * The name in the admin, such as "Meta-pixel".
+     * The name in the script settings, such as "Meta-pixel".
      */
     public function label(): string
     {
@@ -79,7 +79,7 @@ abstract class ConsentService
     }
 
     /**
-     * What the service does, in the admin.
+     * What the service does, in the script settings.
      */
     public function description(): string
     {
@@ -95,7 +95,7 @@ abstract class ConsentService
     }
 
     /**
-     * What else changes with the id, shown before a super admin changes it.
+     * What else changes with the id, shown before it is changed.
      */
     public function identifierWarning(): ?string
     {

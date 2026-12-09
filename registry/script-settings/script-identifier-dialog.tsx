@@ -24,10 +24,10 @@ type FormData = {
 };
 
 /**
- * Changing the id of a script, for super admins. Confirmed twice: first the new id typed again,
+ * Changing the id of a script, for those who pass the gate. Confirmed twice: first the new id typed again,
  * then a summary of old and new with the password. The server checks both as well.
  */
-export function TrackingScriptIdentifierDialog({
+export function ScriptIdentifierDialog({
     script,
 }: {
     script: TrackingScriptItem;

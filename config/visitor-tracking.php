@@ -200,7 +200,7 @@ return [
 
         /**
          * The third party scripts and pixels in the head, in the order they load, each with its id at
-         * the tool. An admin turns them off or changes the id on "Scripts en pixels". A service
+         * the tool. The script settings turn them off or change the id. A service
          * without an id does not load. Example:
          *
          * \NiekPH\LaravelVisitorTracking\Consent\Services\Meta::class => env('META_PIXEL_ID'),
@@ -221,21 +221,21 @@ return [
         ],
 
         /**
-         * The admin page "Scripts en pixels" (Consent::adminRoutes()).
+         * The script settings, the page "Scripts en pixels" (Consent::scriptSettingsRoutes()).
          */
-        'admin' => [
+        'script_settings' => [
             /**
              * The Inertia page that shows it.
              */
-            'page' => 'admin/settings/scripts',
+            'page' => 'settings/scripts',
 
             /**
-             * The gate that may change the id of a service, such as a super admin. Without one nobody may.
+             * The gate that may change the id of a service, such as one for super admins. Without one nobody may.
              */
             'change_identifiers_gate' => 'change-tracking-script-ids',
 
             /**
-             * The auth guard of the admins, to confirm their password. Leave null for the default guard.
+             * The auth guard of the users who change ids, to confirm their password. Leave null for the default guard.
              */
             'guard' => null,
         ],

@@ -26,12 +26,12 @@ class Consent
     }
 
     /**
-     * The admin page "Scripts en pixels": scripts/, scripts/{script}/identifier. Call it inside the
-     * admin routes of the site, which decide who may open it; changing an id also needs the gate in
-     * visitor-tracking.consent.admin.change_identifiers_gate. A name prefix of the group comes before
+     * The script settings, the page "Scripts en pixels": scripts/, scripts/{script}/identifier. Call
+     * it inside the routes for the managers of the site, which decide who may open it; changing an id also needs the gate in
+     * visitor-tracking.consent.script_settings.change_identifiers_gate. A name prefix of the group comes before
      * the names scripts.edit, scripts.update and scripts.identifier.update.
      */
-    public static function adminRoutes(string $uri = 'scripts'): void
+    public static function scriptSettingsRoutes(string $uri = 'scripts'): void
     {
         Route::get($uri, [TrackingScriptController::class, 'edit'])->name('scripts.edit');
         Route::put($uri, [TrackingScriptController::class, 'update'])->name('scripts.update');
@@ -42,7 +42,7 @@ class Consent
 
     /**
      * The cookie notice for the frontend, on every request, so it follows the services as they are
-     * set in the admin right away: the choice (null while the notice still has to ask), per category
+     * set in the script settings right away: the choice (null while the notice still has to ask), per category
      * the parties that need consent for it, and what they store in the browser, to clear it after a
      * withdrawal. Share it as the prop "consent".
      *
@@ -83,7 +83,7 @@ class Consent
 
     /**
      * Whether the site may send this service an event for the request from the server, such as
-     * through the Conversions API of Meta: the service is on, an admin lets it measure events, and
+     * through the Conversions API of Meta: the service is on, the script settings let it measure events, and
      * the visitor allowed its category. A service that needs no consent only needs the first two.
      */
     public static function sendsEvents(string|ConsentService $service, Request $request): bool

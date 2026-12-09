@@ -105,8 +105,8 @@ class TestCase extends Orchestra
 
             $router->get('/read-cookie/{name}', fn (string $name) => response()->json(['value' => request()->cookie($name)]))->name('test.read-cookie');
 
-            $router->prefix('admin/settings')->name('admin.settings.')->middleware('auth')->group(function () {
-                Consent::adminRoutes();
+            $router->prefix('settings')->name('settings.')->middleware('auth')->group(function () {
+                Consent::scriptSettingsRoutes();
             });
         });
 

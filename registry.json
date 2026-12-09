@@ -49,10 +49,10 @@
             ]
         },
         {
-            "name": "admin-tracking-scripts",
+            "name": "script-settings",
             "type": "registry:component",
             "title": "Scripts en pixels",
-            "description": "The admin page that turns services on and off and changes their ids (Consent::adminRoutes()).",
+            "description": "The script settings: the page that turns services on and off and changes their ids (Consent::scriptSettingsRoutes()).",
             "dependencies": [
                 "@niek-ph/laravel-visitor-tracking",
                 "@inertiajs/react",
@@ -69,11 +69,11 @@
             ],
             "files": [
                 {
-                    "path": "registry/admin-tracking-scripts/tracking-scripts-settings.tsx",
+                    "path": "registry/script-settings/script-settings.tsx",
                     "type": "registry:component"
                 },
                 {
-                    "path": "registry/admin-tracking-scripts/tracking-script-identifier-dialog.tsx",
+                    "path": "registry/script-settings/script-identifier-dialog.tsx",
                     "type": "registry:component"
                 }
             ]

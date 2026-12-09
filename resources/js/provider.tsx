@@ -38,7 +38,7 @@ type CookieConsentContextType = {
      */
     startedScripts: string[] | null;
     /**
-     * Sends an event to every tool that the admin lets measure events and that is on the page; a
+     * Sends an event to every tool that the script settings let measure events and that is on the page; a
      * tool without consent is not on it. Returns the event id, for the server to send the same event
      * with.
      */

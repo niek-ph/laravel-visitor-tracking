@@ -6,18 +6,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { TrackingScriptIdentifierDialog } from "@/components/tracking-script-identifier-dialog";
-import type { TrackingScriptItem, TrackingScriptsPageProps, TrackingScriptToggles } from "@niek-ph/laravel-visitor-tracking";
+import { ScriptIdentifierDialog } from "@/components/script-identifier-dialog";
+import type { TrackingScriptItem, ScriptSettingsPageProps, TrackingScriptToggles } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * "Scripts en pixels": per service whether it is on, measures events and gets the visitor id, and its
- * id. Render it in the page of visitor-tracking.consent.admin.page, inside the admin layout of the site:
+ * id. Render it in the page of visitor-tracking.consent.script_settings.page, inside the layout of the site:
  *
- *     export default function ScriptsPage(props: TrackingScriptsPageProps) {
- *         return <TrackingScriptsSettings {...props} />;
+ *     export default function ScriptSettingsPage(props: ScriptSettingsPageProps) {
+ *         return <ScriptSettings {...props} />;
  *     }
  */
-export function TrackingScriptsSettings({ scripts, canChangeIdentifiers, updateUrl }: TrackingScriptsPageProps) {
+export function ScriptSettings({ scripts, canChangeIdentifiers, updateUrl }: ScriptSettingsPageProps) {
     const form = useForm<{ scripts: Record<string, TrackingScriptToggles> }>({
         scripts: Object.fromEntries(
             scripts.map((script) => [
@@ -117,11 +117,11 @@ function ScriptRow({
                 </div>
 
                 {canChangeIdentifier ? (
-                    <TrackingScriptIdentifierDialog script={script} />
+                    <ScriptIdentifierDialog script={script} />
                 ) : (
                     <p className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                         <Lock aria-hidden="true" className="size-3.5" />
-                        Alleen een super admin wijzigt de ID
+                        Je mag de ID niet wijzigen
                     </p>
                 )}
             </div>

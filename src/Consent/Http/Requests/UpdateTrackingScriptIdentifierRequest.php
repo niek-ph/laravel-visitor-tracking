@@ -12,8 +12,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * A new id for a service: it decides where the measurements of the site go. Only with the gate in
- * visitor-tracking.consent.admin.change_identifiers_gate, and confirmed twice: the id typed again,
- * and the password of the admin.
+ * visitor-tracking.consent.script_settings.change_identifiers_gate, and confirmed twice: the id typed again,
+ * and the password of the user.
  */
 class UpdateTrackingScriptIdentifierRequest extends FormRequest
 {
@@ -23,11 +23,11 @@ class UpdateTrackingScriptIdentifierRequest extends FormRequest
     }
 
     /**
-     * Whether the admin of the request may change ids. Without a gate in the config nobody may.
+     * Whether the user of the request may change ids. Without a gate in the config nobody may.
      */
     public static function canChangeIdentifiers(): bool
     {
-        $gate = config('visitor-tracking.consent.admin.change_identifiers_gate');
+        $gate = config('visitor-tracking.consent.script_settings.change_identifiers_gate');
 
         return is_string($gate) && $gate !== '' && Gate::allows($gate);
     }
@@ -38,7 +38,7 @@ class UpdateTrackingScriptIdentifierRequest extends FormRequest
     public function rules(): array
     {
         $service = $this->service();
-        $guard = config('visitor-tracking.consent.admin.guard');
+        $guard = config('visitor-tracking.consent.script_settings.guard');
 
         return [
             'identifier' => [
@@ -62,12 +62,12 @@ class UpdateTrackingScriptIdentifierRequest extends FormRequest
         $replace = ['identifier' => $service->identifierLabel(), 'service' => $service->label(), 'example' => $service->identifierExample()];
 
         return [
-            'identifier.required' => __('visitor-tracking::admin.validation.identifier_required', $replace),
-            'identifier.regex' => __('visitor-tracking::admin.validation.identifier_regex', $replace),
-            'identifier.not_in' => __('visitor-tracking::admin.validation.identifier_not_in', $replace),
-            'identifier.confirmed' => __('visitor-tracking::admin.validation.identifier_confirmed', $replace),
-            'password.required' => __('visitor-tracking::admin.validation.password_required'),
-            'password.current_password' => __('visitor-tracking::admin.validation.password_current'),
+            'identifier.required' => __('visitor-tracking::script_settings.validation.identifier_required', $replace),
+            'identifier.regex' => __('visitor-tracking::script_settings.validation.identifier_regex', $replace),
+            'identifier.not_in' => __('visitor-tracking::script_settings.validation.identifier_not_in', $replace),
+            'identifier.confirmed' => __('visitor-tracking::script_settings.validation.identifier_confirmed', $replace),
+            'password.required' => __('visitor-tracking::script_settings.validation.password_required'),
+            'password.current_password' => __('visitor-tracking::script_settings.validation.password_current'),
         ];
     }
 

@@ -2,7 +2,7 @@ work in progress
 
 ## Cookie notice (opt-in)
 
-A cookie notice with proof of consent, third party scripts that wait for consent, an admin page to
+A cookie notice with proof of consent, third party scripts that wait for consent, a settings page to
 turn them off and a cookie statement built from what is on. Nothing of it runs until a site adds it.
 
 1. Publish the config and the migration, and migrate:
@@ -12,7 +12,7 @@ turn them off and a cookie statement built from what is on. Nothing of it runs u
    session, and `<x-visitor-tracking::scripts />` to the head.
 4. Share `Consent::forFrontend($request)` as the Inertia prop `consent` and
    `Inertia::once(fn () => Consent::tracking($request))` as `tracking`.
-5. Optional: `Consent::adminRoutes()` inside the admin routes, `CookieStatement::necessary()` for the
+5. Optional: `Consent::scriptSettingsRoutes()` inside the routes for the managers of the site, `CookieStatement::necessary()` for the
    own cookies of the site, and a listener for `ConsentGiven`.
 6. Install the browser package, with the same version as the Composer package:
    `npm install @niek-ph/laravel-visitor-tracking`. Wrap the layout in `CookieConsentProvider`,
@@ -27,7 +27,7 @@ turn them off and a cookie statement built from what is on. Nothing of it runs u
    The `texts` prop changes words of the notice, or fills in another language than Dutch and English.
 7. Add the components from the shadcn registry in this repository; they import the package and are
    yours to style: `npx shadcn add https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/cookie-notice.json`
-   (also `cookie-statement` and `admin-tracking-scripts`).
+   (also `cookie-statement` and `script-settings`).
 
 The cookies a pixel sets in the browser and the server reads (`_fbp` and `_fbc` of Meta, `_ttp` of
 TikTok) are left out of the cookie encryption for the services in the config, so the server gets their
@@ -37,7 +37,7 @@ value instead of null. A custom service lists its own in `serverReadableCookies(
 
 The package has Meta, TikTok, Klaviyo, Clarity and WebwinkelKeur. A site adds another one, such as
 Google Analytics, in four steps. It then shows up in the head, the cookie notice, the cookie
-statement and the admin page by itself, and its storage is cleared after a withdrawal.
+statement and the script settings by itself, and its storage is cleared after a withdrawal.
 
 1. A class that extends `ConsentService`:
 
@@ -84,7 +84,7 @@ statement and the admin page by itself, and its storage is cleared after a withd
    ```
 
 3. The texts in `lang/vendor/visitor-tracking/{locale}/services.php`, under the key of the service:
-   `label`, `description` and `identifier_label` for the admin; `name`, `company`, `location`,
+   `label`, `description` and `identifier_label` for the script settings; `name`, `company`, `location`,
    `purpose`, `privacy_url` and `items` for the notice and the statement; optionally `note`,
    `events_description`, `visitor_linking_description` and `identifier_warning`.
 
@@ -108,8 +108,8 @@ the notice still hold: a third party under statistics is not "for us only".
 
 ### Events
 
-One call sends an event to every tool that is on the page (so has consent) and that an admin lets
-measure events, each in its own words: `view_item` becomes ViewContent at Meta and TikTok and
+One call sends an event to every tool that is on the page (so has consent) and that the script
+settings let measure events, each in its own words: `view_item` becomes ViewContent at Meta and TikTok and
 "Viewed Product" at Klaviyo. Amounts are in cents.
 
 ```ts
@@ -127,7 +127,7 @@ starts after consent on the page still gets its `page_view` and `view_item`, wit
 
 When the server sends the same event, such as through the Conversions API of Meta, create the id
 on the server, pass it to `track(..., { eventId })`, and send only when
-`Consent::sendsEvents('meta', $request)` is true: the service is on, an admin lets it measure events,
+`Consent::sendsEvents('meta', $request)` is true: the service is on, the script settings let it measure events,
 and the visitor allowed its category. The tool then counts the event once.
 
 Events in the own visitor tracking are separate: extend `TrackingEvent` and call
