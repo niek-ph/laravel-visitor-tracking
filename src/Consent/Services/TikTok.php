@@ -36,6 +36,14 @@ class TikTok extends ConsentService
         return 'external_id';
     }
 
+    /**
+     * The Events API sends it with the events from the server.
+     */
+    public function serverReadableCookies(): array
+    {
+        return ['_ttp'];
+    }
+
     public function storedItems(): array
     {
         return [

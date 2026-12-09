@@ -19,5 +19,9 @@ turn them off and a cookie statement built from what is on. Nothing of it runs u
    (also `cookie-statement`, `pixel-meta`, `pixel-tiktok`, `pixel-clarity`, `pixel-klaviyo`,
    `pixel-page-view` and `admin-tracking-scripts`), and wrap the layout in `CookieConsentProvider`.
 
+The cookies a pixel sets in the browser and the server reads (`_fbp` and `_fbc` of Meta, `_ttp` of
+TikTok) are left out of the cookie encryption for the services in the config, so the server gets their
+value instead of null. A custom service lists its own in `serverReadableCookies()`.
+
 Texts are in Dutch and English; override them in `lang/vendor/visitor-tracking`. Rebuild the
 registry after a change in `registry/` with `npx shadcn build`.

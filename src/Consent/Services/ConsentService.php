@@ -51,6 +51,18 @@ abstract class ConsentService
     }
 
     /**
+     * The cookies the script sets in the browser that the server reads, such as for events it sends
+     * from the server. The browser sets them without encryption, so Laravel must not try to decrypt
+     * them: the package adds them to the exceptions of EncryptCookies for every service of the site.
+     *
+     * @return list<string>
+     */
+    public function serverReadableCookies(): array
+    {
+        return [];
+    }
+
+    /**
      * Whether the script waits for a choice in the cookie notice.
      */
     public function requiresConsent(): bool

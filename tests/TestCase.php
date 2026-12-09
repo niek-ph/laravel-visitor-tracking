@@ -10,6 +10,7 @@ use Inertia\ServiceProvider as InertiaServiceProvider;
 use NiekPH\LaravelVisitorTracking\Consent\Consent;
 use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Middleware\TrackCookieConsent;
+use NiekPH\LaravelVisitorTracking\Consent\Services\Meta;
 use NiekPH\LaravelVisitorTracking\Middleware\TrackPageView;
 use NiekPH\LaravelVisitorTracking\Tests\Fixtures\User;
 use NiekPH\LaravelVisitorTracking\VisitorTrackingServiceProvider;
@@ -60,6 +61,8 @@ class TestCase extends Orchestra
             $config->set('session.encrypt', false);
             $config->set('auth.providers.users.model', User::class);
             $config->set('inertia.testing.ensure_pages_exist', false);
+            // Known while the package boots, for the cookies the server reads; without an id it does not load.
+            $config->set('visitor-tracking.consent.services', [Meta::class => null]);
             $config->set('database.default', env('DB_CONNECTION', 'testbench'));
             $config->set('database.connections.testbench', [
                 'driver' => 'sqlite',
@@ -99,6 +102,8 @@ class TestCase extends Orchestra
             $router->get('/page', fn () => response('<html><body>Page</body></html>'))->name('test.page');
 
             $router->view('/with-scripts', 'test-scripts')->name('test.scripts');
+
+            $router->get('/read-cookie/{name}', fn (string $name) => response()->json(['value' => request()->cookie($name)]))->name('test.read-cookie');
 
             $router->prefix('admin/settings')->name('admin.settings.')->middleware('auth')->group(function () {
                 Consent::adminRoutes();

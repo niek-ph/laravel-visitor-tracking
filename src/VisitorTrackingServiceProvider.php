@@ -3,10 +3,12 @@
 namespace NiekPH\LaravelVisitorTracking;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\RateLimiter;
 use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
+use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
@@ -26,6 +28,8 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
 
         // A choice in the cookie notice (Consent::routes()): a person makes a few, a script many.
         RateLimiter::for('visitor-tracking-consent', fn (Request $request) => Limit::perMinute(20)->by((string) $request->ip()));
+
+        $this->allowServerReadableCookies();
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -55,6 +59,26 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
                     ->askToRunMigrations()
                     ->askToStarRepoOnGitHub('niek-ph/laravel-visitor-tracking');
             });
+    }
+
+    /**
+     * Leaves the cookies that the scripts of the site set in the browser and the server reads, such as
+     * _fbp of the Meta pixel, out of the cookie encryption, so the server gets their value instead of
+     * null. Only for the services in visitor-tracking.consent.services.
+     */
+    private function allowServerReadableCookies(): void
+    {
+        $cookies = [];
+
+        foreach (array_keys((array) $this->app['config']->get('visitor-tracking.consent.services', [])) as $class) {
+            if (is_string($class) && is_subclass_of($class, ConsentService::class)) {
+                array_push($cookies, ...$this->app->make($class)->serverReadableCookies());
+            }
+        }
+
+        if ($cookies !== []) {
+            EncryptCookies::except($cookies);
+        }
     }
 
     /**

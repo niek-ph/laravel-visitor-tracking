@@ -36,6 +36,14 @@ class Meta extends ConsentService
         return 'external_id';
     }
 
+    /**
+     * The Conversions API sends them with the events from the server.
+     */
+    public function serverReadableCookies(): array
+    {
+        return ['_fbp', '_fbc'];
+    }
+
     public function storedItems(): array
     {
         return [
