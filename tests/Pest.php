@@ -3,6 +3,7 @@
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -57,16 +58,19 @@ function createAccountsTable(string $table, string $idType): void
 }
 
 /**
- * For tests that run the migration themselves: no visitor tables yet, and a users table for the foreign key.
+ * For tests that run the migration themselves: no visitor tables yet, and the users table for the
+ * foreign key. On a database that was never migrated, it migrates first: migrate:fresh only wipes a
+ * database with a migrations table, so tables made here without one would break the next
+ * RefreshDatabase test on Postgres and MySQL.
  */
 function startWithoutVisitorTrackingTables(): void
 {
+    if (! Schema::hasTable('migrations')) {
+        Artisan::call('migrate');
+    }
+
     consentMigration()->down();
     visitorTrackingMigration()->down();
-
-    if (! Schema::hasTable('users')) {
-        createAccountsTable('users', 'bigInteger');
-    }
 }
 
 /**
