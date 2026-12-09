@@ -1,4 +1,4 @@
-import type { ConsentCategories, ConsentTool } from "@/lib/consent";
+import type { ConsentCategories, ConsentTool, TrackedEvent } from "@/lib/consent";
 
 declare global {
     interface Window {
@@ -33,10 +33,21 @@ export const Clarity = {
     trackEvent: (name: string) => call("event", name),
 };
 
-/** For CookieConsentProvider: the choice, and the visitor id after consent for statistics. */
+/**
+ * Marks the recording with the event, to filter on in Clarity. Clarity records the page itself, so a
+ * page_view is left out.
+ */
+function track(event: TrackedEvent) {
+    if (event.name !== "page_view") {
+        Clarity.trackEvent(event.name);
+    }
+}
+
+/** For CookieConsentProvider: the choice, the visitor id after consent for statistics, and the events of track(). */
 export const clarityTool: ConsentTool = {
     key: "clarity",
     category: "statistics",
     applyConsent: Clarity.updateConsent,
     identify: Clarity.identify,
+    track,
 };

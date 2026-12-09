@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Controllers\CookieConsentController;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Controllers\TrackingScriptController;
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
+use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 
 /**
  * The cookie notice of the package, turned on by the site: the routes, and what the frontend needs.
@@ -78,6 +79,26 @@ class Consent
     public static function tracking(Request $request): array
     {
         return resolve(TrackingScripts::class)->forFrontend($request);
+    }
+
+    /**
+     * Whether the site may send this service an event for the request from the server, such as
+     * through the Conversions API of Meta: the service is on, an admin lets it measure events, and
+     * the visitor allowed its category. A service that needs no consent only needs the first two.
+     */
+    public static function sendsEvents(string|ConsentService $service, Request $request): bool
+    {
+        $trackingScripts = resolve(TrackingScripts::class);
+        $service = is_string($service) ? $trackingScripts->find($service) : $service;
+
+        if (! $service instanceof ConsentService || ! $trackingScripts->tracksEvents($service)) {
+            return false;
+        }
+
+        $category = $service->category();
+
+        return ! $category instanceof ConsentCategory
+            || CookieConsent::fromRequest($request)?->allows($category) === true;
     }
 
     /**

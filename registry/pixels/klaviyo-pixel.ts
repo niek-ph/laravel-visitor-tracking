@@ -1,3 +1,6 @@
+import type { ConsentTool, TrackedEvent, TrackedItem } from "@/lib/consent";
+import { fromCents, withoutEmpty } from "@/lib/consent";
+
 declare global {
     interface Window {
         _learnq?: unknown[];
@@ -15,10 +18,102 @@ function push(...args: unknown[]) {
     }
 }
 
-export const KlaviyoPixel = {
-    /** An event, such as "Viewed Product", with Klaviyo's own property names. */
-    track: (name: string, data: Record<string, unknown> = {}) => push("track", name, data),
+function itemRow(item: TrackedItem) {
+    const price = fromCents(item.priceInCents);
+    const quantity = item.quantity ?? 1;
 
+    return withoutEmpty({
+        ProductID: item.id,
+        VariantID: item.variantId,
+        SKU: item.sku,
+        ProductName: item.name,
+        VariantName: item.variantName,
+        ProductCategories: item.categories,
+        ImageURL: item.imageUrl,
+        ProductURL: item.url,
+        Quantity: quantity,
+        ItemPrice: price,
+        RowTotal: price === undefined ? undefined : price * quantity,
+    });
+}
+
+/**
+ * An event of track() in the words of Klaviyo, which builds its product emails from them. Klaviyo
+ * notices visits itself, and orders come from the shop platform, so page_view and purchase are
+ * left out, as are the other standard events it has no use for. Any other name goes as it is.
+ */
+function track(event: TrackedEvent) {
+    const item = event.items[0];
+    const value = fromCents(event.valueInCents);
+
+    switch (event.name) {
+        case "view_item":
+            if (item) {
+                push("track", "Viewed Product", withoutEmpty({
+                    ProductName: item.name,
+                    ProductID: item.id,
+                    SKU: item.sku,
+                    Categories: item.categories,
+                    ImageURL: item.imageUrl,
+                    URL: item.url,
+                    Price: fromCents(item.priceInCents),
+                    CompareAtPrice: fromCents(item.compareAtPriceInCents),
+                    ...event.properties,
+                }));
+            }
+
+            return;
+        case "add_to_cart":
+            if (item) {
+                push("track", "Added to Cart", withoutEmpty({
+                    $value: value,
+                    AddedItemProductName: item.name,
+                    AddedItemProductID: item.id,
+                    AddedItemVariantID: item.variantId,
+                    AddedItemSize: item.variantName,
+                    AddedItemSKU: item.sku,
+                    AddedItemCategories: item.categories,
+                    AddedItemImageURL: item.imageUrl,
+                    AddedItemURL: item.url,
+                    AddedItemPrice: fromCents(item.priceInCents),
+                    AddedItemQuantity: item.quantity ?? 1,
+                    ItemNames: event.items.map((row) => row.name),
+                    Items: event.items.map(itemRow),
+                    ...event.properties,
+                }));
+            }
+
+            return;
+        case "begin_checkout":
+            push("track", "Started Checkout", withoutEmpty({
+                $value: value,
+                ItemNames: event.items.map((row) => row.name),
+                Items: event.items.map(itemRow),
+                ...event.properties,
+            }));
+
+            return;
+        case "page_view":
+        case "purchase":
+        case "lead":
+        case "sign_up":
+        case "contact":
+        case "search":
+            return;
+        default:
+            push("track", event.name, event.properties);
+    }
+}
+
+export const KlaviyoPixel = {
+    track,
     /** Tells Klaviyo whose browser this is, for example after a sign-up for the newsletter. */
     identify: (email: string) => push("identify", { $email: email }),
+};
+
+/** For CookieConsentProvider: the events of track(). */
+export const klaviyoPixelTool: ConsentTool = {
+    key: "klaviyo",
+    category: "marketing",
+    track,
 };

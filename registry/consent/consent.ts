@@ -41,17 +41,91 @@ export type TrackingState = {
 };
 
 /**
- * A tool on the page that hears about the choice, such as a pixel. The provider passes every choice
- * on, and the visitor id once the category of the tool is allowed.
+ * The events every tool understands; each tool turns them into its own, such as ViewContent at Meta.
+ * Any other name is a custom event: passed on as it is to the tools that take custom events.
+ */
+export type StandardEventName =
+    | "page_view"
+    | "view_item"
+    | "add_to_cart"
+    | "begin_checkout"
+    | "purchase"
+    | "lead"
+    | "sign_up"
+    | "contact"
+    | "search";
+
+/** A product or service in an event. Amounts are in cents. */
+export type TrackedItem = {
+    id: string;
+    name: string;
+    priceInCents?: number;
+    compareAtPriceInCents?: number;
+    quantity?: number;
+    variantId?: string;
+    variantName?: string;
+    sku?: string;
+    categories?: string[];
+    url?: string;
+    imageUrl?: string;
+};
+
+/** What a site passes to track(). */
+export type TrackedEventData = {
+    /** The value of the event in cents; without it, the sum of the items. */
+    valueInCents?: number;
+    /** Defaults to the currency of the provider. */
+    currency?: string;
+    items?: TrackedItem[];
+    /** The search term of a "search". */
+    searchTerm?: string;
+    /** Extra properties, passed on to every tool as they are. */
+    properties?: Record<string, unknown>;
+};
+
+/** An event as a tool gets it. */
+export type TrackedEvent = Required<Omit<TrackedEventData, "searchTerm" | "valueInCents">> & {
+    name: StandardEventName | (string & {});
+    /** The same at every tool; pass it to the server too, which sends the event with it, so the tool counts it once. */
+    eventId: string;
+    valueInCents: number | undefined;
+    searchTerm: string | undefined;
+};
+
+export type TrackOptions = {
+    /** An id from the server, when the server sends the same event; otherwise a new one. */
+    eventId?: string;
+    /**
+     * Whether a tool that starts after consent on this page still gets the event. On by default for
+     * page_view and view_item, which describe the page.
+     */
+    replayOnConsent?: boolean;
+};
+
+/**
+ * A tool on the page, such as a pixel: it hears about the choice, may take the visitor id once its
+ * category is allowed, and gets the events the admin lets it measure ("Events meten").
  */
 export type ConsentTool = {
     /** The key of the service on the server, such as "clarity". */
     key: string;
     category: ConsentCategory;
-    applyConsent: (allowed: ConsentCategories) => void;
+    applyConsent?: (allowed: ConsentCategories) => void;
     /** Links the visitor to the visitor tracking; called on every page. */
     identify?: (visitorId: string) => void;
+    /** Sends an event in the words of the tool. */
+    track?: (event: TrackedEvent) => void;
 };
+
+/** An amount in cents as the tools want it: in whole units, such as euros. */
+export function fromCents(cents: number | undefined): number | undefined {
+    return cents === undefined ? undefined : cents / 100;
+}
+
+/** Leaves out the properties without a value, which some tools reject. */
+export function withoutEmpty(data: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+}
 
 /**
  * Starts the scripts of the allowed categories that wait in a <template>. A script copied out of a

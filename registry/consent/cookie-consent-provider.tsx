@@ -7,7 +7,11 @@ import type {
     ConsentMethod,
     ConsentState,
     ConsentTool,
+    StandardEventName,
+    TrackedEvent,
+    TrackedEventData,
     TrackingState,
+    TrackOptions,
 } from "@/lib/consent";
 import { activateConsentScripts, clearConsentStorage, xsrfToken } from "@/lib/consent";
 import type { ConsentTexts } from "@/lib/consent-texts";
@@ -29,10 +33,16 @@ type CookieConsentContextType = {
     /** The last save did not go through. */
     failed: boolean;
     /**
-     * The scripts that the last choice on this page started, by their key: they missed the event of
-     * the page, which the site may send them now. Null until a choice starts one.
+     * The scripts that the last choice on this page started, by their key. They get the page events
+     * of track() again by themselves. Null until a choice starts one.
      */
     startedScripts: string[] | null;
+    /**
+     * Sends an event to every tool that the admin lets measure events and that is on the page; a
+     * tool without consent is not on it. Returns the event id, for the server to send the same event
+     * with.
+     */
+    track: (name: StandardEventName | (string & {}), data?: TrackedEventData, options?: TrackOptions) => string;
     /** The url of the cookie statement, for the links in the notice. */
     statementUrl: string;
     texts: ConsentTexts;
@@ -47,9 +57,20 @@ type Props = PropsWithChildren<{
     statementUrl?: string;
     /** The language of the notice, such as "nl" or "en". */
     locale?: string;
-    /** The tools on the page that hear about the choice, such as the pixels of the registry. */
+    /** The tools on the page that hear about the choice and get events, such as the pixels of the registry. */
     tools?: ConsentTool[];
+    /** The currency of events without one. */
+    currency?: string;
 }>;
+
+/** The events that describe the page itself: a tool that starts after consent still gets them. */
+const pageEvents: string[] = ["page_view", "view_item"];
+
+function newEventId(): string {
+    return typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 const emptyParties: ConsentState["parties"] = { statistics: [], marketing: [] };
 
@@ -65,12 +86,19 @@ export function CookieConsentProvider({
     statementUrl = "/cookies",
     locale,
     tools = [],
+    currency = "EUR",
 }: Props) {
     const { consent, tracking } = usePage<{ consent?: ConsentState; tracking?: TrackingState }>().props;
     const texts = useMemo(() => consentTextsFor(locale), [locale]);
     const parties = consent?.parties ?? emptyParties;
     const storage = consent?.storage;
     const visitorIds = tracking?.visitor_ids;
+    const trackedEvents = tracking?.events;
+    const trackedEventsRef = useRef(trackedEvents);
+    // The events of this page that a tool starting after consent should still get, with the url they belong to.
+    const replayable = useRef<{ url: string; event: TrackedEvent }[]>([]);
+
+    trackedEventsRef.current = trackedEvents;
 
     const serverStatistics = consent?.choice?.statistics;
     const serverMarketing = consent?.choice?.marketing;
@@ -97,6 +125,48 @@ export function CookieConsentProvider({
 
     toolsRef.current = tools;
 
+    const send = useCallback((event: TrackedEvent, only?: string[]) => {
+        for (const tool of toolsRef.current) {
+            if (tool.track && trackedEventsRef.current?.[tool.key] === true && (!only || only.includes(tool.key))) {
+                try {
+                    tool.track(event);
+                } catch (error) {
+                    console.error(`error tracking ${event.name} at ${tool.key}`, error);
+                }
+            }
+        }
+    }, []);
+
+    const track = useCallback<CookieConsentContextType["track"]>(
+        (name, data = {}, options = {}) => {
+            const items = data.items ?? [];
+            const event: TrackedEvent = {
+                name,
+                eventId: options.eventId ?? newEventId(),
+                valueInCents:
+                    data.valueInCents ??
+                    (items.some((item) => item.priceInCents !== undefined)
+                        ? items.reduce((sum, item) => sum + (item.priceInCents ?? 0) * (item.quantity ?? 1), 0)
+                        : undefined),
+                currency: data.currency ?? currency,
+                items,
+                searchTerm: data.searchTerm,
+                properties: data.properties ?? {},
+            };
+
+            send(event);
+
+            if (options.replayOnConsent ?? pageEvents.includes(name)) {
+                const url = window.location.href;
+
+                replayable.current = [...replayable.current.filter((entry) => entry.url === url), { url, event }];
+            }
+
+            return event.eventId;
+        },
+        [send, currency],
+    );
+
     const identifyTools = useCallback(() => {
         for (const tool of toolsRef.current) {
             const visitorId = visitorIds?.[tool.key];
@@ -115,7 +185,7 @@ export function CookieConsentProvider({
     // The scripts the server started get the choice.
     useEffect(() => {
         if (serverChoice) {
-            toolsRef.current.forEach((tool) => tool.applyConsent(serverChoice));
+            toolsRef.current.forEach((tool) => tool.applyConsent?.(serverChoice));
         }
     }, [serverChoice]);
 
@@ -159,7 +229,7 @@ export function CookieConsentProvider({
 
                 if (withdrawn.length > 0) {
                     // What already runs cannot be stopped: clear what it stored and start again without it.
-                    toolsRef.current.forEach((tool) => tool.applyConsent(stored));
+                    toolsRef.current.forEach((tool) => tool.applyConsent?.(stored));
                     await clearConsentStorage(withdrawn.flatMap((category) => storage?.[category] ?? []));
                     window.location.reload();
 
@@ -170,10 +240,15 @@ export function CookieConsentProvider({
                 setSettingsOpen(false);
 
                 const started = activateConsentScripts(stored);
-                toolsRef.current.forEach((tool) => tool.applyConsent(stored));
+                toolsRef.current.forEach((tool) => tool.applyConsent?.(stored));
 
                 if (started.length > 0) {
                     setStartedScripts(started);
+
+                    // The tools that start now missed the events of this page: they get them with the same ids.
+                    replayable.current
+                        .filter((entry) => entry.url === window.location.href)
+                        .forEach((entry) => send(entry.event, started));
                 }
 
                 return true;
@@ -186,7 +261,7 @@ export function CookieConsentProvider({
                 setSaving(false);
             }
         },
-        [allowed, storage, endpoint],
+        [allowed, storage, endpoint, send],
     );
 
     const openSettings = useCallback(() => {
@@ -208,10 +283,11 @@ export function CookieConsentProvider({
             saving,
             failed,
             startedScripts,
+            track,
             statementUrl,
             texts,
         }),
-        [choice, allowed, parties, settingsOpen, openSettings, closeSettings, save, saving, failed, startedScripts, statementUrl, texts],
+        [choice, allowed, parties, settingsOpen, openSettings, closeSettings, save, saving, failed, startedScripts, track, statementUrl, texts],
     );
 
     return <CookieConsentContext.Provider value={value}>{children}</CookieConsentContext.Provider>;

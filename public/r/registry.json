@@ -7,7 +7,7 @@
             "name": "consent",
             "type": "registry:lib",
             "title": "Cookie consent",
-            "description": "The choice in the cookie notice in the browser: the provider, starting scripts after consent, clearing storage after a withdrawal, and the texts in Dutch and English.",
+            "description": "The choice in the cookie notice in the browser: the provider with track() for events, starting scripts after consent, clearing storage after a withdrawal, and the texts in Dutch and English.",
             "dependencies": [
                 "@inertiajs/react"
             ],
@@ -72,7 +72,7 @@
             "name": "pixel-meta",
             "type": "registry:lib",
             "title": "Meta pixel",
-            "description": "Consent and page views for the Meta pixel, and the tool for CookieConsentProvider.",
+            "description": "Consent and the events of track() for the Meta pixel.",
             "registryDependencies": [
                 "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
             ],
@@ -87,7 +87,7 @@
             "name": "pixel-tiktok",
             "type": "registry:lib",
             "title": "TikTok pixel",
-            "description": "Consent and page views for the TikTok pixel, and the tool for CookieConsentProvider.",
+            "description": "Consent and the events of track() for the TikTok pixel.",
             "registryDependencies": [
                 "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
             ],
@@ -102,7 +102,7 @@
             "name": "pixel-clarity",
             "type": "registry:lib",
             "title": "Microsoft Clarity",
-            "description": "Consent, the visitor id and events for Clarity, and the tool for CookieConsentProvider.",
+            "description": "Consent, the visitor id and the events of track() for Clarity.",
             "registryDependencies": [
                 "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
             ],
@@ -117,28 +117,15 @@
             "name": "pixel-klaviyo",
             "type": "registry:lib",
             "title": "Klaviyo",
-            "description": "Events and identify for the onsite script of Klaviyo.",
+            "description": "The events of track() and identify for the onsite script of Klaviyo.",
             "files": [
                 {
                     "path": "registry/pixels/klaviyo-pixel.ts",
                     "type": "registry:lib"
                 }
-            ]
-        },
-        {
-            "name": "pixel-page-view",
-            "type": "registry:lib",
-            "title": "Pixel page views",
-            "description": "The page view for the Meta and TikTok pixels that the admin lets measure events.",
-            "registryDependencies": [
-                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/pixel-meta.json",
-                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/pixel-tiktok.json"
             ],
-            "files": [
-                {
-                    "path": "registry/pixels/page-view.ts",
-                    "type": "registry:lib"
-                }
+            "registryDependencies": [
+                "https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/consent.json"
             ]
         },
         {
