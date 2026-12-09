@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { TrackingScriptIdentifierDialog } from "@/components/tracking-script-identifier-dialog";
-import type { TrackingScriptItem, TrackingScriptsPageProps, TrackingScriptToggles } from "@/lib/tracking-scripts";
+import type { TrackingScriptItem, TrackingScriptsPageProps, TrackingScriptToggles } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * "Scripts en pixels": per service whether it is on, measures events and gets the visitor id, and its

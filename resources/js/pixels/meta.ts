@@ -1,19 +1,15 @@
-import type { ConsentTool, TrackedEvent } from "@/lib/consent";
-import { fromCents, withoutEmpty } from "@/lib/consent";
-
-declare global {
-    interface Window {
-        fbq?: (...args: unknown[]) => void;
-    }
-}
+import type { ConsentTool, TrackedEvent } from "../consent.js";
+import { fromCents, withoutEmpty } from "../consent.js";
 
 /**
  * The Meta pixel in the browser, as <x-visitor-tracking::scripts /> loads it. Each call does nothing
  * while the pixel is not on the page; it starts with consent revoked.
  */
 function call(...args: unknown[]) {
-    if (typeof window !== "undefined" && typeof window.fbq === "function") {
-        window.fbq(...args);
+    const fbq = typeof window !== "undefined" ? (window as { fbq?: unknown }).fbq : undefined;
+
+    if (typeof fbq === "function") {
+        fbq(...args);
     }
 }
 

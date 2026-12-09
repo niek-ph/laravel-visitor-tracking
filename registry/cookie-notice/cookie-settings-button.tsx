@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useCookieConsent } from "@/components/cookie-consent-provider";
+import { useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * "Cookie settings" for the footer: changing or withdrawing consent is as easy as giving it.

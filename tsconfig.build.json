@@ -1,0 +1,9 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": "resources/js",
+        "outDir": "dist",
+        "declaration": true
+    },
+    "include": ["resources/js"]
+}

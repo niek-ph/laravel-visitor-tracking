@@ -1,38 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { formatConsentDate } from "@/lib/consent-texts";
-import { useCookieConsent } from "@/components/cookie-consent-provider";
-
-/** A cookie or storage key (StoredItem on the server). */
-export type CookieStatementItem = {
-    name: string;
-    purpose: string;
-    duration: string;
-    /** cookie, local_storage, session_storage or indexed_db. */
-    kind: string;
-    /** The kind in the language of the request. */
-    kind_label: string;
-};
-
-export type CookieStatementParty = {
-    key: string;
-    name: string;
-    company: string;
-    location: string;
-    purpose: string;
-    privacy_url: string | null;
-    items: CookieStatementItem[];
-    note: string | null;
-};
-
-/** A category of the cookie statement (CookieStatement::categories() on the server). */
-export type CookieStatementCategory = {
-    key: string;
-    title: string;
-    description: string;
-    /** Whether it needs consent. */
-    consent: boolean;
-    parties: CookieStatementParty[];
-};
+import type { CookieStatementCategory, CookieStatementParty } from "@niek-ph/laravel-visitor-tracking";
+import { formatConsentDate, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * The part of the cookie statement that comes from the site itself: the choice of the visitor with

@@ -14,11 +14,20 @@ turn them off and a cookie statement built from what is on. Nothing of it runs u
    `Inertia::once(fn () => Consent::tracking($request))` as `tracking`.
 5. Optional: `Consent::adminRoutes()` inside the admin routes, `CookieStatement::necessary()` for the
    own cookies of the site, and a listener for `ConsentGiven`.
-6. Add the frontend from the shadcn registry in this repository:
-   `npx shadcn add https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/cookie-notice.json`
-   (also `cookie-statement`, `pixel-meta`, `pixel-tiktok`, `pixel-clarity`, `pixel-klaviyo` and
-   `admin-tracking-scripts`), and wrap the layout in `CookieConsentProvider`, passing the tools of
-   the services the site uses: `tools={[metaPixelTool, tiktokPixelTool, klaviyoPixelTool, clarityTool]}`.
+6. Install the browser package, with the same version as the Composer package:
+   `npm install @niek-ph/laravel-visitor-tracking`. Wrap the layout in `CookieConsentProvider`,
+   with the tools of the services the site uses:
+
+   ```tsx
+   import { CookieConsentProvider, clarityTool, klaviyoPixelTool, metaPixelTool, tiktokPixelTool } from "@niek-ph/laravel-visitor-tracking";
+
+   <CookieConsentProvider locale="nl" tools={[metaPixelTool, tiktokPixelTool, klaviyoPixelTool, clarityTool]}>
+   ```
+
+   The `texts` prop changes words of the notice, or fills in another language than Dutch and English.
+7. Add the components from the shadcn registry in this repository; they import the package and are
+   yours to style: `npx shadcn add https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/cookie-notice.json`
+   (also `cookie-statement` and `admin-tracking-scripts`).
 
 The cookies a pixel sets in the browser and the server reads (`_fbp` and `_fbc` of Meta, `_ttp` of
 TikTok) are left out of the cookie encryption for the services in the config, so the server gets their
@@ -90,6 +99,7 @@ export const googleAnalyticsTool: ConsentTool = {
     category: "statistics",
     applyConsent: (allowed) => window.gtag?.("consent", "update", { analytics_storage: allowed.statistics ? "granted" : "denied" }),
     track: (event) => window.gtag?.("event", event.name, { value: fromCents(event.valueInCents), currency: event.currency, ...event.properties }),
+    // ConsentTool and fromCents come from @niek-ph/laravel-visitor-tracking.
 };
 ```
 
@@ -123,5 +133,11 @@ and the visitor allowed its category. The tool then counts the event once.
 Events in the own visitor tracking are separate: extend `TrackingEvent` and call
 `VisitorTracking::track(new QuoteRequested($request, ['product' => $id]))`.
 
-Texts are in Dutch and English; override them in `lang/vendor/visitor-tracking`. Rebuild the
-registry after a change in `registry/` with `npx shadcn build`.
+Texts are in Dutch and English: on the server override them in `lang/vendor/visitor-tracking`, in the
+browser with the `texts` prop.
+
+### Developing
+
+The browser package lives in `resources/js`, its tests in `tests/js` (`npm test`, `npm run typecheck`).
+A release tag publishes it to npm with the version of the tag, next to Packagist. The shadcn
+components live in `registry/`; rebuild `public/r` after a change with `npx shadcn build`.

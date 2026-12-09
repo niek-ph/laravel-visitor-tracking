@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { TrackingScriptItem } from "@/lib/tracking-scripts";
+import type { TrackingScriptItem } from "@niek-ph/laravel-visitor-tracking";
 
 type FormData = {
     identifier: string;

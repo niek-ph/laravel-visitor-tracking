@@ -1,11 +1,5 @@
-import type { ConsentTool, TrackedEvent, TrackedItem } from "@/lib/consent";
-import { fromCents, withoutEmpty } from "@/lib/consent";
-
-declare global {
-    interface Window {
-        _learnq?: unknown[];
-    }
-}
+import type { ConsentTool, TrackedEvent, TrackedItem } from "../consent.js";
+import { fromCents, withoutEmpty } from "../consent.js";
 
 /**
  * The onsite script of Klaviyo, as <x-visitor-tracking::scripts /> loads it after consent for
@@ -13,8 +7,10 @@ declare global {
  * no queue and nothing goes out.
  */
 function push(...args: unknown[]) {
-    if (typeof window !== "undefined" && Array.isArray(window._learnq)) {
-        window._learnq.push(args);
+    const queue = typeof window !== "undefined" ? (window as { _learnq?: unknown })._learnq : undefined;
+
+    if (Array.isArray(queue)) {
+        queue.push(args);
     }
 }
 

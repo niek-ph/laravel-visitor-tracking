@@ -1,22 +1,18 @@
-import type { ConsentTool, TrackedEvent } from "@/lib/consent";
-import { fromCents, withoutEmpty } from "@/lib/consent";
+import type { ConsentTool, TrackedEvent } from "../consent.js";
+import { fromCents, withoutEmpty } from "../consent.js";
 
-declare global {
-    interface Window {
-        ttq?: {
-            track: (...args: unknown[]) => void;
-            page: (...args: unknown[]) => void;
-            grantConsent: () => void;
-            revokeConsent: () => void;
-        };
-    }
-}
+type TikTokQueue = {
+    track: (...args: unknown[]) => void;
+    page: (...args: unknown[]) => void;
+    grantConsent: () => void;
+    revokeConsent: () => void;
+};
 
 /**
  * The TikTok pixel in the browser, as <x-visitor-tracking::scripts /> loads it. Each call does
  * nothing while the pixel is not on the page; it holds consent until it is granted.
  */
-const ttq = () => (typeof window !== "undefined" ? window.ttq : undefined);
+const ttq = () => (typeof window !== "undefined" ? (window as { ttq?: TikTokQueue }).ttq : undefined);
 
 /** The standard events of TikTok per event of track(). */
 const standardEvents: Record<string, string> = {

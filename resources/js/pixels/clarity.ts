@@ -1,14 +1,10 @@
-import type { ConsentCategories, ConsentTool, TrackedEvent } from "@/lib/consent";
-
-declare global {
-    interface Window {
-        clarity?: (command: string, ...args: unknown[]) => void;
-    }
-}
+import type { ConsentCategories, ConsentTool, TrackedEvent } from "../consent.js";
 
 function call(command: string, ...args: unknown[]) {
-    if (typeof window !== "undefined" && typeof window.clarity === "function") {
-        window.clarity(command, ...args);
+    const clarity = typeof window !== "undefined" ? (window as { clarity?: unknown }).clarity : undefined;
+
+    if (typeof clarity === "function") {
+        clarity(command, ...args);
     }
 }
 

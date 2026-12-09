@@ -1,7 +1,7 @@
 /**
- * The cookie notice of laravel-visitor-tracking in the browser: the shapes the server shares, starting
- * the scripts that wait for consent (<x-visitor-tracking::scripts />), and clearing what they stored
- * after a withdrawal.
+ * The cookie notice of niek-ph/laravel-visitor-tracking in the browser: the shapes the server shares,
+ * the events of track(), starting the scripts that wait for consent (<x-visitor-tracking::scripts />),
+ * and clearing what they stored after a withdrawal.
  */
 
 export type ConsentCategory = "statistics" | "marketing";
@@ -38,6 +38,38 @@ export type ConsentState = {
 export type TrackingState = {
     events: Record<string, boolean>;
     visitor_ids: Record<string, string | null>;
+};
+
+/** A cookie or storage key (StoredItem on the server). */
+export type CookieStatementItem = {
+    name: string;
+    purpose: string;
+    duration: string;
+    /** cookie, local_storage, session_storage or indexed_db. */
+    kind: string;
+    /** The kind in the language of the request. */
+    kind_label: string;
+};
+
+export type CookieStatementParty = {
+    key: string;
+    name: string;
+    company: string;
+    location: string;
+    purpose: string;
+    privacy_url: string | null;
+    items: CookieStatementItem[];
+    note: string | null;
+};
+
+/** A category of the cookie statement (CookieStatement::categories() on the server). */
+export type CookieStatementCategory = {
+    key: string;
+    title: string;
+    description: string;
+    /** Whether it needs consent. */
+    consent: boolean;
+    parties: CookieStatementParty[];
 };
 
 /**

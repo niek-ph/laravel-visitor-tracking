@@ -12,10 +12,10 @@ import type {
     TrackedEventData,
     TrackingState,
     TrackOptions,
-} from "@/lib/consent";
-import { activateConsentScripts, clearConsentStorage, xsrfToken } from "@/lib/consent";
-import type { ConsentTexts } from "@/lib/consent-texts";
-import { consentTextsFor } from "@/lib/consent-texts";
+} from "./consent.js";
+import { activateConsentScripts, clearConsentStorage, xsrfToken } from "./consent.js";
+import type { ConsentTexts } from "./texts.js";
+import { consentTextsFor } from "./texts.js";
 
 type CookieConsentContextType = {
     /** The choice in the notice; null while it still has to ask. */
@@ -61,6 +61,8 @@ type Props = PropsWithChildren<{
     tools?: ConsentTool[];
     /** The currency of events without one. */
     currency?: string;
+    /** Words of the notice and the statement to change, for the language of the locale prop. */
+    texts?: Partial<ConsentTexts>;
 }>;
 
 /** The events that describe the page itself: a tool that starts after consent still gets them. */
@@ -87,9 +89,10 @@ export function CookieConsentProvider({
     locale,
     tools = [],
     currency = "EUR",
+    texts: ownTexts,
 }: Props) {
     const { consent, tracking } = usePage<{ consent?: ConsentState; tracking?: TrackingState }>().props;
-    const texts = useMemo(() => consentTextsFor(locale), [locale]);
+    const texts = useMemo(() => ({ ...consentTextsFor(locale), ...ownTexts }), [locale, ownTexts]);
     const parties = consent?.parties ?? emptyParties;
     const storage = consent?.storage;
     const visitorIds = tracking?.visitor_ids;

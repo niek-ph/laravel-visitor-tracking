@@ -1,6 +1,7 @@
 /**
- * The words of the cookie notice and the cookie statement, per language. Change them here, or add a
- * language: the provider picks one by its locale prop and falls back to Dutch.
+ * The words of the cookie notice and the cookie statement, per language. The provider picks one by
+ * its locale prop and falls back to Dutch; its texts prop changes single words, or fills in another
+ * language.
  */
 export const consentTexts = {
     nl: {

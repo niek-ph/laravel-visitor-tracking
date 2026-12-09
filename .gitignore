@@ -31,3 +31,6 @@ testbench.yaml
 /docs
 /coverage
 /scripts
+
+# The npm package, built on release
+/dist

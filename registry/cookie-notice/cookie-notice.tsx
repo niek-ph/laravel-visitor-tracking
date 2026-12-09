@@ -4,9 +4,8 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import type { ConsentCategories, ConsentCategory, ConsentMethod } from "@/lib/consent";
-import { formatConsentDate, listNames } from "@/lib/consent-texts";
-import { useCookieConsent } from "@/components/cookie-consent-provider";
+import type { ConsentCategories, ConsentCategory, ConsentMethod } from "@niek-ph/laravel-visitor-tracking";
+import { formatConsentDate, listNames, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * The cookie notice. Until a choice it sits at the bottom of every page without blocking it, with
