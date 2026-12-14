@@ -27,6 +27,17 @@ const run = (command, ...commandArgs) => {
 };
 const version = () => JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
+/** The version "patch", "minor" or "major" leads to from the current one, as npm version counts. */
+const nextVersion = (current, wanted) => {
+    const [major, minor, patch] = current.split("-")[0].split(".").map(Number);
+
+    return {
+        major: `${major + 1}.0.0`,
+        minor: `${major}.${minor + 1}.0`,
+        patch: `${major}.${minor}.${patch + 1}`,
+    }[wanted] ?? wanted;
+};
+
 if (!requested || !/^(patch|minor|major|\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?)$/.test(requested)) {
     fail("Give the version: npm run release -- 1.2.0 (or patch, minor, major, 1.3.0-beta.1).");
 }
@@ -61,7 +72,7 @@ if (capture("git", "status", "--porcelain", "public/r") !== "") {
 }
 
 if (dryRun) {
-    console.log(`\n✔ Ready to release ${requested} from ${capture("git", "rev-parse", "--short", "HEAD")}. Run it again without --dry-run.\n`);
+    console.log(`\n✔ Ready to release ${nextVersion(version(), requested)} from ${capture("git", "rev-parse", "--short", "HEAD")}. Run it again without --dry-run.\n`);
     process.exit(0);
 }
 
