@@ -6,7 +6,13 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Foundation\Application;
+use Inertia\ServiceProvider as InertiaServiceProvider;
+use NiekPH\LaravelVisitorTracking\Consent\Consent;
+use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
+use NiekPH\LaravelVisitorTracking\Consent\Http\Middleware\TrackCookieConsent;
+use NiekPH\LaravelVisitorTracking\Consent\Services\Meta;
 use NiekPH\LaravelVisitorTracking\Middleware\TrackPageView;
+use NiekPH\LaravelVisitorTracking\Tests\Fixtures\User;
 use NiekPH\LaravelVisitorTracking\VisitorTrackingServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
@@ -18,6 +24,8 @@ class TestCase extends Orchestra
     {
         parent::setUp();
 
+        CookieStatement::flushNecessary();
+
         Factory::guessFactoryNamesUsing(
             fn (string $modelName) => 'NiekPH\\LaravelVisitorTracking\\Database\\Factories\\'.class_basename($modelName).'Factory'
         );
@@ -27,6 +35,7 @@ class TestCase extends Orchestra
     {
         return [
             VisitorTrackingServiceProvider::class,
+            InertiaServiceProvider::class,
         ];
     }
 
@@ -36,6 +45,7 @@ class TestCase extends Orchestra
     protected function defineDatabaseMigrations(): void
     {
         load_migration_paths($this->app, __DIR__.'/database/migrations');
+        $this->app['view']->addLocation(__DIR__.'/views');
     }
 
     /**
@@ -49,6 +59,10 @@ class TestCase extends Orchestra
         // database, configured through DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD.
         tap($app['config'], function (Repository $config) {
             $config->set('session.encrypt', false);
+            $config->set('auth.providers.users.model', User::class);
+            $config->set('inertia.testing.ensure_pages_exist', false);
+            // Known while the package boots, for the cookies the server reads; without an id it does not load.
+            $config->set('visitor-tracking.consent.services', [Meta::class => null]);
             $config->set('database.default', env('DB_CONNECTION', 'testbench'));
             $config->set('database.connections.testbench', [
                 'driver' => 'sqlite',
@@ -80,6 +94,20 @@ class TestCase extends Orchestra
                     ->header('Content-Type', 'text/html; charset=UTF-8');
             })
                 ->name('test.post');
+        });
+
+        $router->middleware(['web', TrackCookieConsent::class])->group(function ($router) {
+            Consent::routes();
+
+            $router->get('/page', fn () => response('<html><body>Page</body></html>'))->name('test.page');
+
+            $router->view('/with-scripts', 'test-scripts')->name('test.scripts');
+
+            $router->get('/read-cookie/{name}', fn (string $name) => response()->json(['value' => request()->cookie($name)]))->name('test.read-cookie');
+
+            $router->prefix('settings')->name('settings.')->middleware('auth')->group(function () {
+                Consent::scriptSettingsRoutes();
+            });
         });
 
     }

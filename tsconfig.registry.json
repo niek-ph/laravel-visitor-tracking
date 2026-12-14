@@ -1,0 +1,15 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
+        "noImplicitAny": false,
+        "paths": {
+            "@niekph/laravel-visitor-tracking": ["./resources/js/index.ts"],
+            "@/components/script-identifier-dialog": ["./registry/script-settings/script-identifier-dialog.tsx"]
+        }
+    },
+    "include": ["registry", "tests/registry"]
+}
