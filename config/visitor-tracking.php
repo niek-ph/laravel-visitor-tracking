@@ -183,6 +183,12 @@ return [
         'record_retention_months' => 36,
 
         /**
+         * Let the package prune that proof every day, on one server. Off when the site runs
+         * model:prune itself: a subclass of ConsentRecord in app/Models is pruned by it.
+         */
+        'schedule_pruning' => true,
+
+        /**
          * Ways to make a choice besides accept_all, reject_all and custom, such as a question after a
          * sign-up for the newsletter. Stored with the proof.
          */

@@ -126,16 +126,22 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
 
     /**
      * Removes proof of consent older than visitor-tracking.consent.record_retention_months, every
-     * day. model:prune only finds the models in app/Models by itself. Only on a database with the
-     * table, so a site without the cookie notice runs nothing.
+     * day on one server, unless visitor-tracking.consent.schedule_pruning is off. model:prune only
+     * finds the models in app/Models by itself. Only on a database with the table, so a site without
+     * the cookie notice runs nothing.
      */
     private function pruneConsentRecords(): void
     {
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            if (config('visitor-tracking.consent.schedule_pruning', true) === false) {
+                return;
+            }
+
             $model = Consent::recordModel();
 
             $schedule->command('model:prune', ['--model' => [$model]])
                 ->daily()
+                ->onOneServer()
                 ->when(function () use ($model): bool {
                     try {
                         return Schema::connection(config('visitor-tracking.database.connection'))->hasTable(new $model()->getTable());
