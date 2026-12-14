@@ -27,3 +27,5 @@
 /tsconfig.json      export-ignore
 /tsconfig.build.json export-ignore
 /vitest.config.ts   export-ignore
+/release-check.mjs  export-ignore
+/tsconfig.registry.json export-ignore

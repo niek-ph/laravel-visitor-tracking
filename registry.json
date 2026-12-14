@@ -9,7 +9,7 @@
             "title": "Cookie notice",
             "description": "The banner until a choice, the settings dialog and the button for the footer.",
             "dependencies": [
-                "@niek-ph/laravel-visitor-tracking@^1.2.0",
+                "@niekph/laravel-visitor-tracking@^1.2.0",
                 "@inertiajs/react",
                 "lucide-react"
             ],
@@ -44,7 +44,7 @@
                 }
             ],
             "dependencies": [
-                "@niek-ph/laravel-visitor-tracking@^1.2.0",
+                "@niekph/laravel-visitor-tracking@^1.2.0",
                 "@inertiajs/react"
             ]
         },
@@ -54,7 +54,7 @@
             "title": "Scripts en pixels",
             "description": "The script settings: the page that turns services on and off and changes their ids (Consent::scriptSettingsRoutes()).",
             "dependencies": [
-                "@niek-ph/laravel-visitor-tracking@^1.2.0",
+                "@niekph/laravel-visitor-tracking@^1.2.0",
                 "@inertiajs/react",
                 "lucide-react"
             ],

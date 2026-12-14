@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
-import type { CookieStatementCategory, CookieStatementParty } from "@niek-ph/laravel-visitor-tracking";
-import { useConsentDate, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
+import type { CookieStatementCategory, CookieStatementParty } from "@niekph/laravel-visitor-tracking";
+import { useConsentDate, useCookieConsent } from "@niekph/laravel-visitor-tracking";
 
 /**
  * The part of the cookie statement that comes from the site itself: the choice of the visitor with

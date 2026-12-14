@@ -7,7 +7,7 @@
         "noEmit": true,
         "noImplicitAny": false,
         "paths": {
-            "@niek-ph/laravel-visitor-tracking": ["./resources/js/index.ts"],
+            "@niekph/laravel-visitor-tracking": ["./resources/js/index.ts"],
             "@/components/script-identifier-dialog": ["./registry/script-settings/script-identifier-dialog.tsx"]
         }
     },

@@ -15,11 +15,11 @@ turn them off and a cookie statement built from what is on. Nothing of it runs u
 5. Optional: `Consent::scriptSettingsRoutes()` inside the routes for the managers of the site, `CookieStatement::necessary()` for the
    own cookies of the site, and a listener for `ConsentGiven`.
 6. Install the browser package, with the same version as the Composer package:
-   `npm install @niek-ph/laravel-visitor-tracking`. Wrap the layout in `CookieConsentProvider`,
+   `npm install @niekph/laravel-visitor-tracking`. Wrap the layout in `CookieConsentProvider`,
    with the tools of the services the site uses:
 
    ```tsx
-   import { CookieConsentProvider, clarityTool, klaviyoPixelTool, metaPixelTool, tiktokPixelTool } from "@niek-ph/laravel-visitor-tracking";
+   import { CookieConsentProvider, clarityTool, klaviyoPixelTool, metaPixelTool, tiktokPixelTool } from "@niekph/laravel-visitor-tracking";
 
    <CookieConsentProvider locale="nl" tools={[metaPixelTool, tiktokPixelTool, klaviyoPixelTool, clarityTool]}>
    ```
@@ -101,7 +101,7 @@ export const googleAnalyticsTool: ConsentTool = {
     category: "statistics",
     applyConsent: (allowed) => window.gtag?.("consent", "update", { analytics_storage: allowed.statistics ? "granted" : "denied" }),
     track: (event) => window.gtag?.("event", event.name, { value: fromCents(event.valueInCents), currency: event.currency, ...event.properties }),
-    // ConsentTool and fromCents come from @niek-ph/laravel-visitor-tracking.
+    // ConsentTool and fromCents come from @niekph/laravel-visitor-tracking.
 };
 ```
 
@@ -174,5 +174,14 @@ the language read the texts about consent before a site goes live in it.
 ### Developing
 
 The browser package lives in `resources/js`, its tests in `tests/js` (`npm test`, `npm run typecheck`).
-A release tag publishes it to npm with the version of the tag, next to Packagist. The shadcn
+A release gives the Composer package and the npm package the same version:
+
+```bash
+npm version 1.2.0 -m "Versie %s"   # sets package.json, commits and tags v1.2.0
+git push --follow-tags             # the tag: Packagist and the GitHub release
+npm publish                        # checks the tag is on GitHub, runs the checks, builds, publishes
+```
+
+`npm publish` refuses a checkout with changes, a version without its tag on GitHub, and a prerelease
+without `--tag next`. The shadcn
 components live in `registry/`; rebuild `public/r` after a change with `npx shadcn build`.
