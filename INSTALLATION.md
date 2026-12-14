@@ -512,6 +512,7 @@ All under `consent` in `config/visitor-tracking.php`.
 | `version`                   | `1`                                 | The version of the cookie statement; raising it asks everyone again. |
 | `days`                      | `365`                               | How long a choice counts. |
 | `record_retention_months`   | `36`                                | How long proof is kept; the package prunes it every day. |
+| `schedule_pruning`          | `true`                              | Let the package prune proof every day on one server; turn it off when the site runs `model:prune` itself with a subclass in `app/Models`. |
 | `methods`                   | `[]`                                | Ways to choose besides accept all, reject all and custom, such as a question after a newsletter sign-up. |
 | `session_key`               | `visitor_tracking_cookie_consent`   | Where the session keeps the choice recorded in a visit. |
 | `guard`                     | `null` (users.guard)                | The guard whose user is stored with the proof. |

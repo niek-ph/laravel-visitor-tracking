@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -44,10 +45,20 @@ it('stores a refusal as proof without a visitor, and removes the visitor cookie'
     Queue::assertNothingPushed();
 });
 
-it('prunes old proof of consent every day', function () {
+it('prunes old proof of consent every day, on one server', function () {
+    $events = collect(resolve(Schedule::class)->events())->filter(fn (Event $event) => str_contains((string) $event->command, 'model:prune'));
+
+    expect($events->sole()->command)->toContain('ConsentRecord')
+        ->and($events->sole()->onOneServer)->toBeTrue();
+});
+
+it('leaves pruning the proof of consent to the site when it turns that off', function () {
+    config(['visitor-tracking.consent.schedule_pruning' => false]);
+    app()->forgetInstance(Schedule::class);
+
     $commands = collect(resolve(Schedule::class)->events())->map->command->filter(fn (?string $command) => str_contains((string) $command, 'model:prune'));
 
-    expect($commands->sole())->toContain('ConsentRecord');
+    expect($commands)->toBeEmpty();
 });
 
 it('removes the visitor cookie when the notice asks again', function () {
