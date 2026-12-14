@@ -5,10 +5,14 @@ sites.
 
 - **Visitor tracking:** page views and your own events per visitor, in batches through a queued
   job, with bots ignored, anonymised IP addresses and a visitor linked to an account after login.
+  Auto-incrementing, UUIDv7 or ULID keys, on SQLite, PostgreSQL and MySQL.
 - **Cookie notice (opt-in):** proof of every choice, third party scripts and pixels that wait for
   consent, a settings page to turn them off and change their ids, a cookie statement built from
   what is on, one `track()` for events to every pixel, and texts in Dutch, English, German and
   Spanish.
+- **Traffic sources and retention (opt-in):** where a visit came from, daily totals that stay when
+  the raw tracking goes, minimizing the tracking of visitors without consent, and a retention with
+  an anonymous archive.
 
 It comes in three parts with one version:
 
@@ -27,6 +31,8 @@ for the pixels, adding an external service, languages, the configuration and upg
 ## Developing
 
 - The server lives in `src`, its tests in `tests` (`composer test`, `composer analyse`, `composer format`).
+  `TEST_ID_TYPE=uuid` or `ulid` runs them with string keys, and `DB_CONNECTION=pgsql` or `mysql` with
+  `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` on another database.
   Run the tests on PostgreSQL and MySQL too with `DB_CONNECTION=pgsql` or `DB_CONNECTION=mysql`.
 - The browser package lives in `resources/js`, its tests in `tests/js` (`npm test`, `npm run typecheck`).
 - The shadcn components live in `registry/`; rebuild `public/r` after a change with `npx shadcn build`.

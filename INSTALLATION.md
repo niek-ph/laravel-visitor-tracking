@@ -1,8 +1,9 @@
 # Installation guide
 
 This guide sets up `niek-ph/laravel-visitor-tracking` in a Laravel site: the visitor tracking, and
-optionally the cookie notice with its browser package and shadcn components. Follow the parts in
-order; part 1 is enough for visitor tracking without a cookie notice.
+optionally the cookie notice with its browser package and shadcn components, and the daily totals
+and retention of the raw tracking. Follow the parts in order; part 1 is enough for visitor tracking
+without a cookie notice.
 
 - [Requirements](#requirements)
 - [1. Visitor tracking](#1-visitor-tracking)
@@ -17,6 +18,7 @@ order; part 1 is enough for visitor tracking without a cookie notice.
 - [10. Configuration reference](#10-configuration-reference)
 - [11. Upgrading](#11-upgrading)
 - [12. Before going live](#12-before-going-live)
+- [13. Traffic sources, daily totals and retention](#13-traffic-sources-daily-totals-and-retention)
 - [Troubleshooting](#troubleshooting)
 
 ## Requirements
@@ -35,6 +37,20 @@ composer require niek-ph/laravel-visitor-tracking
 php artisan vendor:publish --tag=visitor-tracking-config --tag=visitor-tracking-migrations
 php artisan migrate
 ```
+
+**UUID or ULID keys.** By default the tables of the package have auto-incrementing keys. For a site
+with UUIDs, set both types in `config/visitor-tracking.php` before you migrate, as they decide the
+columns:
+
+```php
+'users' => ['id_type' => 'uuid', /* ... */],       // the keys of your users table
+'database' => ['id_type' => 'uuid', /* ... */],    // the keys of the package's tables
+```
+
+With `uuid` every table of the package (visitors, events, script settings and daily totals) gets
+UUIDv7 keys, which are ordered by time, and `visitor_id` and `user_id` become UUID columns; `ulid`
+works the same way. Proof of consent always has a UUIDv7 as its consent id. The tests run with all
+three key types on SQLite, PostgreSQL and MySQL.
 
 Track page views by adding the middleware to the web group in `bootstrap/app.php`:
 
@@ -540,6 +556,114 @@ npx shadcn@latest add @visitor-tracking/cookie-notice --overwrite
   knows the language read the texts about consent in every language the site uses.
 - **Statement.** Register every own cookie and storage key with `CookieStatement::necessary()`.
 - **Scheduler and queue.** Run the scheduler (pruning of proof) and a queue worker (events).
+- **Retention.** Decide how long the raw tracking stays and tell it in the privacy statement (part 13).
+
+## 13. Traffic sources, daily totals and retention
+
+Each piece is opt-in and works with or without the cookie notice.
+
+### Where a visit came from
+
+Turn on `analytics.record_referrer` and every page view keeps the host name of the site it came
+from (`www.google.com`), never the full address, in its data as `referrer`. The site itself and its
+subdomains never count; list other hosts that belong to the site, such as a checkout elsewhere:
+
+```php
+'analytics' => [
+    'record_referrer' => true,
+    'internal_hosts' => ['*.myshopify.com', 'checkout.shopify.com'],
+    // Optional: the id of a Meta ad and where it showed, from your URL parameters.
+    'meta_ad_id_parameters' => ['tw_adid'],
+    'meta_placement_parameters' => ['tw_source'],
+],
+```
+
+`TrafficSource::fromEvent($event->url, $event->data)` then tells where a visit came from: an ad (by
+the click id of Meta, TikTok, Google or Microsoft), a campaign link (`utm_*`), a search engine,
+social media, e-mail, another site, or `null` for direct. The channel names are translated in
+`lang/vendor/visitor-tracking/{locale}/analytics.php`.
+
+With the cookie notice, a full page load also keeps which scripts its head got, as `scripts`.
+
+### Who may be shown one by one
+
+With the cookie notice, `VisitorConsent` tells from when a visitor may be shown one by one in an
+overview: from the start of the visit in which they allowed statistics, until they withdraw it.
+Without it a visitor should only count in totals. Bots always show.
+
+```php
+$since = app(VisitorConsent::class)->statisticsSince($visitorIds);
+
+VisitorEvent::query()->tap(fn ($query) => VisitorConsent::constrain($query, $since))->get();
+```
+
+The visitor model has the scopes `withStatisticsConsent()`, `withoutStatisticsConsent()`,
+`withMarketingConsent()` and `withConsentChoice()`, by the latest choice of each visitor.
+
+### Daily totals
+
+Publish and run the migration of the totals:
+
+```bash
+php artisan vendor:publish --tag=visitor-tracking-analytics-migrations
+php artisan migrate
+```
+
+`php artisan visitor-tracking:rollup` counts today and yesterday again into `visitor_daily_totals`:
+new visitors and bots, visitors per device, browser, country and platform, events per name, and page
+views and visitors per path. The first run counts every day since the first visitor. Days follow
+`analytics.timezone`. Read them with `DailyTotals`, which counts today live:
+
+```php
+$totals = app(DailyTotals::class);
+
+$totals->perDay(DailyTotals::PAGE_VIEWS, '/pricing', $dates);
+$totals->sumPerDimension(DailyTotals::EVENTS, from: '2026-01-01');
+```
+
+Count your own totals, such as products put in a cart, with a class in `analytics.counters` that
+implements `CountsDailyTotals` and returns rows of `metric`, `dimension` and `value` for a day.
+
+### Minimizing and retention
+
+- `php artisan visitor-tracking:minimize` removes, after `analytics.minimize_after_hours`, what points
+  to a person from the tracking of visitors without consent for statistics: the IP address and user
+  agent of the visitor, the value of ad click ids in their links, and the parameters in
+  `analytics.recipient_parameters` that name the recipient of an e-mail. Totals stay the same.
+- `php artisan visitor-tracking:prune` keeps the current month plus `analytics.retention_months`
+  full months. An older month first gets its daily totals, is then written as an anonymous gzipped
+  CSV to `analytics.archive_disk` (a private disk) and is then deleted, with the visitors that left
+  before it. Without a disk it stops, unless you pass `--without-archive`; without a retention it
+  removes nothing. Visitors with an account stay; to keep more, override the scope in your visitor
+  model:
+
+```php
+public function scopeExpired(Builder $query, \DateTimeInterface $before): void
+{
+    parent::scopeExpired($query, $before);
+
+    $query->whereDoesntHave('carts');
+}
+```
+
+Set `analytics.schedule` to `true` to let the package schedule the rollup every hour, the minimizing
+every day and the pruning every month, or schedule the commands yourself. `RetentionOverview` gives
+the terms the cleanups keep, for a page about retention.
+
+| Key                          | Default                | What it does |
+| ---------------------------- | ---------------------- | ------------ |
+| `record_referrer`            | `false`                | Keep the host of the site a page view came from. |
+| `internal_hosts`             | `[]`                   | Hosts that belong to the site; wildcards work. |
+| `meta_ad_id_parameters`      | `[]`                   | Parameters with the id of a Meta ad. |
+| `meta_placement_parameters`  | `[]`                   | Parameters with where Meta showed an ad. |
+| `timezone`                   | `null` (app time zone) | The time zone of the days of the totals. |
+| `counters`                   | `[]`                   | Classes that add their own daily totals. |
+| `retention_months`           | `null` (keep all)      | Full months of raw tracking kept besides the current one. |
+| `archive_disk`, `archive_path` | `null`, `visitor-events` | Where a month is archived before it is deleted. |
+| `minimize_after_hours`       | `24`                   | When the tracking of visitors without consent is minimized. |
+| `recipient_parameters`       | `['_kx', 'email']`     | Link parameters that name the recipient of an e-mail. |
+| `schedule`                   | `false`                | Let the package schedule the three commands. |
+| `tables`, `models`           | `visitor_daily_totals` | Another table, or a subclass of the model. |
 
 ## Troubleshooting
 

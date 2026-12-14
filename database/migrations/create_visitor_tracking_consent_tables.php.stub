@@ -37,7 +37,11 @@ return new class extends Migration
         });
 
         Schema::connection($connection)->create($this->table('tracking_script_settings'), function (Blueprint $table) {
-            $table->id();
+            match (config('visitor-tracking.database.id_type', 'bigInteger')) {
+                'uuid' => $table->uuid('id')->primary(),
+                'ulid' => $table->ulid('id')->primary(),
+                default => $table->id(),
+            };
             $table->string('script')->unique();
             $table->boolean('enabled')->default(true);
             $table->boolean('tracks_events')->default(true);

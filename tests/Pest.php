@@ -15,6 +15,8 @@ use NiekPH\LaravelVisitorTracking\Consent\Services\TikTok;
 use NiekPH\LaravelVisitorTracking\Consent\Services\WebwinkelKeur;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
+use NiekPH\LaravelVisitorTracking\Models\Visitor;
+use NiekPH\LaravelVisitorTracking\Models\VisitorEvent;
 use NiekPH\LaravelVisitorTracking\Tests\TestCase;
 use NiekPH\LaravelVisitorTracking\TrackingEvents\TrackingEvent;
 
@@ -37,9 +39,34 @@ function handleQueuedTrackingJobs(): void
     $jobs->each->handle();
 }
 
+/**
+ * The key type the suite runs with: bigInteger, or uuid or ulid through TEST_ID_TYPE.
+ */
+function testIdType(): string
+{
+    return (string) (getenv('TEST_ID_TYPE') ?: 'bigInteger');
+}
+
+/**
+ * A fixed id of the test key type: 7, or a uuid or ulid made from 7.
+ */
+function testUserId(int $number): int|string
+{
+    return match (testIdType()) {
+        'uuid' => sprintf('00000000-0000-7000-8000-%012d', $number),
+        'ulid' => sprintf('%026d', $number),
+        default => $number,
+    };
+}
+
 function visitorTrackingMigration(): object
 {
     return include __DIR__.'/../database/migrations/create_visitor_tracking_tables.php.stub';
+}
+
+function analyticsMigration(): object
+{
+    return include __DIR__.'/../database/migrations/create_visitor_tracking_analytics_tables.php.stub';
 }
 
 function consentMigration(): object
@@ -81,9 +108,9 @@ function restoreDefaultVisitorTrackingSchema(): void
     Schema::dropIfExists('tracked_visitor_events');
     Schema::dropIfExists('tracked_visitors');
 
-    Config::set('visitor-tracking.database.id_type', 'bigInteger');
+    Config::set('visitor-tracking.database.id_type', testIdType());
     Config::set('visitor-tracking.database.tables', ['visitors' => 'visitors', 'visitor_events' => 'visitor_events']);
-    Config::set('visitor-tracking.users', ['id_type' => 'bigInteger', 'table' => 'users', 'column' => 'id']);
+    Config::set('visitor-tracking.users', ['id_type' => testIdType(), 'table' => 'users', 'column' => 'id']);
 
     Config::set('visitor-tracking.consent.tables', ['consent_records' => 'consent_records', 'tracking_script_settings' => 'tracking_script_settings']);
 
@@ -135,4 +162,18 @@ function consentCookieValue(bool $statistics, bool $marketing, ?array $parties =
 function queuedTrackingEvents(): Collection
 {
     return Queue::pushed(InsertEventsJob::class)->flatMap(fn (InsertEventsJob $job) => $job->events)->values();
+}
+
+/**
+ * A choice in the cookie notice as TrackCookieConsent records it.
+ */
+function recordCookieConsent(Visitor $visitor, DateTimeInterface $at, bool $statistics = true, bool $marketing = false): VisitorEvent
+{
+    return VisitorEvent::factory()->create([
+        'visitor_id' => $visitor->id,
+        'name' => 'cookie_consent',
+        'url' => 'https://example.com/',
+        'data' => ['functional' => false, 'statistics' => $statistics, 'marketing' => $marketing, 'required_in_region' => true],
+        'created_at' => $at,
+    ]);
 }
