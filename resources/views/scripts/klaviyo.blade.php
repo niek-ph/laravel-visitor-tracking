@@ -4,7 +4,7 @@
     window.whenPageIdle(function () {
         var script = document.createElement('script');
         script.async = true;
-        script.src = 'https://static.klaviyo.com/onsite/js/klaviyo.js?company_id={{ $scriptId }}';
+        script.src = 'https://static.klaviyo.com/onsite/js/klaviyo.js?company_id={{ rawurlencode($scriptId) }}';
         document.head.appendChild(script);
     });
 </script>

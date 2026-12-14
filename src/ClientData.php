@@ -48,17 +48,26 @@ class ClientData
     }
 
     /**
+     * The full ip address of the request: from the configured proxy header when it holds a valid
+     * address, or else $request->ip().
+     */
+    public static function ipAddress(Request $request): ?string
+    {
+        $header = config('visitor-tracking.ip_address_header');
+        $headerValue = empty($header) ? null : trim((string) $request->header($header));
+
+        return ! empty($headerValue) && filter_var($headerValue, FILTER_VALIDATE_IP) !== false
+            ? $headerValue
+            : $request->ip();
+    }
+
+    /**
      * The ip address of the request, anonymized right away when configured, so the full address is
      * never queued or stored. Taken from the configured proxy header when it holds a valid address.
      */
     private function ipAddressFrom(Request $request): ?string
     {
-        $header = config('visitor-tracking.ip_address_header');
-        $headerValue = empty($header) ? null : trim((string) $request->header($header));
-
-        $ipAddress = ! empty($headerValue) && filter_var($headerValue, FILTER_VALIDATE_IP) !== false
-            ? $headerValue
-            : $request->ip();
+        $ipAddress = self::ipAddress($request);
 
         if (empty($ipAddress) || ! config('visitor-tracking.anonymize_ip_address')) {
             return $ipAddress;

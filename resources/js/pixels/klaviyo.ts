@@ -7,9 +7,10 @@ import { fromCents, withoutEmpty } from "../consent.js";
  * no queue and nothing goes out.
  */
 function push(...args: unknown[]) {
-    const queue = typeof window !== "undefined" ? (window as { _learnq?: unknown })._learnq : undefined;
+    const queue = typeof window !== "undefined" ? (window as { _learnq?: { push?: unknown } })._learnq : undefined;
 
-    if (Array.isArray(queue)) {
+    // An array until klaviyo.js loads; it may then put an object of its own with push in its place.
+    if (typeof queue?.push === "function") {
         queue.push(args);
     }
 }
@@ -54,6 +55,7 @@ function track(event: TrackedEvent) {
                     URL: item.url,
                     Price: fromCents(item.priceInCents),
                     CompareAtPrice: fromCents(item.compareAtPriceInCents),
+                    $event_id: event.eventId,
                     ...event.properties,
                 }));
             }
@@ -75,6 +77,7 @@ function track(event: TrackedEvent) {
                     AddedItemQuantity: item.quantity ?? 1,
                     ItemNames: event.items.map((row) => row.name),
                     Items: event.items.map(itemRow),
+                    $event_id: event.eventId,
                     ...event.properties,
                 }));
             }
@@ -85,6 +88,7 @@ function track(event: TrackedEvent) {
                 $value: value,
                 ItemNames: event.items.map((row) => row.name),
                 Items: event.items.map(itemRow),
+                $event_id: event.eventId,
                 ...event.properties,
             }));
 
@@ -97,7 +101,7 @@ function track(event: TrackedEvent) {
         case "search":
             return;
         default:
-            push("track", event.name, event.properties);
+            push("track", event.name, { $event_id: event.eventId, ...event.properties });
     }
 }
 

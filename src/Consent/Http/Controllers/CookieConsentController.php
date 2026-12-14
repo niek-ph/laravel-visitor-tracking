@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use NiekPH\LaravelVisitorTracking\ClientData;
 use NiekPH\LaravelVisitorTracking\Consent\Consent;
 use NiekPH\LaravelVisitorTracking\Consent\ConsentCategory;
 use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
@@ -31,7 +32,12 @@ class CookieConsentController extends Controller
 {
     public function store(Request $request, TrackingScripts $trackingScripts): JsonResponse
     {
-        $rules = ['method' => ['required', Rule::in(ConsentRecord::methods())], 'categories' => ['sometimes', 'array']];
+        $rules = [
+            'method' => ['required', Rule::in(ConsentRecord::methods())],
+            'categories' => ['sometimes', 'array'],
+            // The language of the page the notice was on, such as "en" or "pt_BR".
+            'locale' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z]{2}([_-][A-Za-z]{2})?$/'],
+        ];
 
         foreach (ConsentCategory::cases() as $category) {
             // Also as a field of its own, as the frontend sent it before there were more than two.
@@ -40,6 +46,12 @@ class CookieConsentController extends Controller
         }
 
         $request->validate($rules);
+
+        // The language of the page, for the proof and for the texts of the answer: the url of this
+        // route may have none of its own.
+        if ($request->filled('locale')) {
+            app()->setLocale(str_replace('-', '_', $request->string('locale')->toString()));
+        }
 
         $method = (string) $request->input('method');
         // "Accept all" and "Reject all" are what they say, whatever else was sent.
@@ -51,7 +63,7 @@ class CookieConsentController extends Controller
 
         $previous = CookieConsent::fromRequest($request);
         $parties = $trackingScripts->consentParties();
-        $ipAddress = $request->ip();
+        $ipAddress = ClientData::ipAddress($request);
 
         $consent = new CookieConsent($categories, parties: $parties);
         $consent->remember($request);

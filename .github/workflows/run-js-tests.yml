@@ -52,3 +52,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # The registry in public/r is committed: it must be what `npx shadcn build` makes of registry/.
+      - name: Check the built registry
+        run: |
+          npx --yes shadcn@latest build
+          git diff --exit-code public/r

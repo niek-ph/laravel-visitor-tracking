@@ -25,8 +25,9 @@ turn them off and a cookie statement built from what is on. Nothing of it runs u
    ```
 
    The `texts` prop changes words of the notice, or fills in another language than Dutch and English.
-7. Add the components from the shadcn registry in this repository; they import the package and are
-   yours to style: `npx shadcn add https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/main/public/r/cookie-notice.json`
+7. Add the components from the shadcn registry in this repository, from the tag of the version you
+   installed, so they match the npm package; they import it and are yours to style:
+   `npx shadcn add https://raw.githubusercontent.com/niek-ph/laravel-visitor-tracking/v1.2.0/public/r/cookie-notice.json`
    (also `cookie-statement` and `script-settings`).
 
 The cookies a pixel sets in the browser and the server reads (`_fbp` and `_fbc` of Meta, `_ttp` of
@@ -125,6 +126,15 @@ A site that already has these tables or keeps its choices elsewhere sets `sessio
 in the config. The proof stores the user of `users.guard` by `users.column`, like the visitors table;
 `identifier_changed_by` stores the key of the user of `script_settings.guard`, which may live in
 another table, so it has no foreign key.
+
+The choice goes to the server with the `locale` of the provider, so the proof and the answer use the
+language of the page. Rate limits and the stored address use `ip_address_header`, and IPv6 addresses
+are limited per /64 network. `script_settings.gate` optionally limits who may open the script
+settings. An id in `consent.services` that does not have the form of the tool is not loaded, and the
+log says so.
+
+With `analytics_without_consent` set to `false`, refusals create no `cookie_consent` event, as nothing
+is tracked without consent: count choices from `consent_records`.
 
 Proof of consent is pruned every day after `record_retention_months`: the package schedules
 `model:prune` for its model, as that command only finds the models in `app/Models` by itself.

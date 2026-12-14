@@ -239,6 +239,12 @@ return [
             'page' => 'settings/scripts',
 
             /**
+             * The gate that may open the script settings and turn services on and off. Leave null to
+             * let the routes around Consent::scriptSettingsRoutes() decide.
+             */
+            'gate' => null,
+
+            /**
              * The gate that may change the id of a service, such as one for super admins. Without one nobody may.
              */
             'change_identifiers_gate' => 'change-tracking-script-ids',

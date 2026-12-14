@@ -105,3 +105,29 @@ it('tells the site, with the choice the request came with', function () {
         && $event->consent->allows(ConsentCategory::STATISTICS) === false
         && $event->record->is(ConsentRecord::query()->sole()));
 });
+
+it('stores the address from the proxy header, shortened, and the language of the page', function () {
+    Config::set('visitor-tracking.ip_address_header', 'CF-Connecting-IP');
+
+    $this->postJson('/cookie-consent', ['method' => 'accept_all', 'locale' => 'de'], [
+        'CF-Connecting-IP' => '198.51.100.23',
+        'REMOTE_ADDR' => '10.0.0.1',
+    ])->assertOk()->assertJsonPath('consent.parties.marketing.0.name', 'Meta (Facebook und Instagram)');
+
+    expect(ConsentRecord::query()->sole())
+        ->ip_address->toBe('198.51.100.0')
+        ->locale->toBe('de');
+});
+
+it('refuses a language that is not a locale', function () {
+    $this->postJson('/cookie-consent', ['method' => 'accept_all', 'locale' => '../secrets'])->assertUnprocessable();
+});
+
+it('limits choices per IPv6 network, not per address', function () {
+    for ($attempt = 0; $attempt < 20; $attempt++) {
+        $this->postJson('/cookie-consent', ['method' => 'reject_all'], ['REMOTE_ADDR' => "2001:db8:1:2::{$attempt}"])->assertOk();
+    }
+
+    $this->postJson('/cookie-consent', ['method' => 'reject_all'], ['REMOTE_ADDR' => '2001:db8:1:2::ff'])->assertTooManyRequests();
+    $this->postJson('/cookie-consent', ['method' => 'reject_all'], ['REMOTE_ADDR' => '2001:db8:1:3::1'])->assertOk();
+});

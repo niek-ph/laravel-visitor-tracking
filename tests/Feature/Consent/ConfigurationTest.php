@@ -2,10 +2,13 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use NiekPH\LaravelVisitorTracking\Consent\Consent;
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
+use NiekPH\LaravelVisitorTracking\Consent\Services\Klaviyo;
+use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 use NiekPH\LaravelVisitorTracking\Tests\Fixtures\CustomTrackingScriptSetting;
 use NiekPH\LaravelVisitorTracking\Tests\Fixtures\User;
 
@@ -68,4 +71,19 @@ it('uses the model of the site for the settings of the services', function () {
         ->assertRedirect();
 
     expect(CustomTrackingScriptSetting::$saved)->toBe(4);
+});
+
+it('lets only the gate open the script settings when the site sets one', function () {
+    Config::set('visitor-tracking.consent.script_settings.gate', 'manage-scripts');
+    Gate::define('manage-scripts', fn (User $user) => $user->name === 'Ada');
+
+    $this->actingAs(User::query()->create(['name' => 'Bo']))->get('/settings/scripts')->assertForbidden();
+    $this->actingAs(User::query()->create(['name' => 'Bo']))->put('/settings/scripts', [])->assertForbidden();
+    $this->actingAs(User::query()->create(['name' => 'Ada']))->get('/settings/scripts')->assertOk();
+});
+
+it('does not load a service whose id in the config has another form than the tool uses', function () {
+    useConsentServices([Klaviyo::class => "AbC123'};alert(1);//"]);
+
+    expect(resolve(TrackingScripts::class)->shouldLoad('klaviyo'))->toBeFalse();
 });

@@ -4,6 +4,7 @@ namespace NiekPH\LaravelVisitorTracking\Consent;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use NiekPH\LaravelVisitorTracking\Consent\Models\TrackingScriptSetting;
 use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
@@ -16,6 +17,13 @@ use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 class TrackingScripts
 {
     private const string CACHE_KEY = 'visitor-tracking.scripts';
+
+    /**
+     * The services whose id from the config was logged as invalid, so the log says it once per process.
+     *
+     * @var array<string, true>
+     */
+    private static array $reportedIdentifiers = [];
 
     /**
      * @var array<string, array{enabled: bool, tracks_events: bool, links_visitors: bool, identifier: string|null}>|null
@@ -65,10 +73,35 @@ class TrackingScripts
             }
 
             $this->services[$service->key()] = $service;
-            $this->configuredIdentifiers[$service->key()] = filled($identifier) ? (string) $identifier : null;
+            $this->configuredIdentifiers[$service->key()] = $this->validIdentifier($service, $identifier);
         }
 
         return $this->services;
+    }
+
+    /**
+     * The id from the config when it has the form of the tool, which the script settings check for an
+     * id they change too: it ends up inside a script. Otherwise the service does not load, and the
+     * log says why, once per process.
+     */
+    private function validIdentifier(ConsentService $service, mixed $identifier): ?string
+    {
+        if (! filled($identifier)) {
+            return null;
+        }
+
+        $identifier = trim((string) $identifier);
+
+        if (preg_match($service->identifierPattern(), $identifier) === 1) {
+            return $identifier;
+        }
+
+        if (! isset(self::$reportedIdentifiers[$service->key()])) {
+            self::$reportedIdentifiers[$service->key()] = true;
+            Log::warning("The id of {$service->key()} in visitor-tracking.consent.services does not have the form of the tool, so it does not load.");
+        }
+
+        return null;
     }
 
     /**

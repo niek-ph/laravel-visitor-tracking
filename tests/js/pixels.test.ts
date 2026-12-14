@@ -57,7 +57,16 @@ describe("the pixels", () => {
         klaviyoPixelTool.track!(event({ name: "page_view" }));
         klaviyoPixelTool.track!(event({ items: [{ id: "11", name: "Jacket", priceInCents: 2295 }] }));
 
-        expect(learnq).toEqual([["track", "Viewed Product", { ProductName: "Jacket", ProductID: "11", Price: 22.95 }]]);
+        expect(learnq).toEqual([["track", "Viewed Product", { ProductName: "Jacket", ProductID: "11", Price: 22.95, $event_id: "e1" }]]);
+    });
+
+    it("Klaviyo keeps sending once klaviyo.js put its own queue in place", () => {
+        const push = vi.fn();
+        vi.stubGlobal("window", { _learnq: { push } });
+
+        klaviyoPixelTool.track!(event({ name: "quote_requested" }));
+
+        expect(push).toHaveBeenCalledWith(["track", "quote_requested", { $event_id: "e1" }]);
     });
 
     it("Clarity marks the recording, but not for a page view", () => {

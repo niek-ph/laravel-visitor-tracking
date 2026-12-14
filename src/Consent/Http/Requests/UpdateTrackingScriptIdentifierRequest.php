@@ -29,7 +29,8 @@ class UpdateTrackingScriptIdentifierRequest extends FormRequest
     {
         $gate = config('visitor-tracking.consent.script_settings.change_identifiers_gate');
 
-        return is_string($gate) && $gate !== '' && Gate::allows($gate);
+        return is_string($gate) && $gate !== ''
+            && Gate::forUser(request()->user(config('visitor-tracking.consent.script_settings.guard')))->allows($gate);
     }
 
     /**

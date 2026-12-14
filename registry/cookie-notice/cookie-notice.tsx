@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { ConsentCategories, ConsentCategory, ConsentMethod } from "@niek-ph/laravel-visitor-tracking";
-import { bannerText, everyCategory, formatConsentDate, listNames, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
+import { bannerText, everyCategory, listNames, useConsentDate, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * The cookie notice. Until a choice it sits at the bottom of every page without blocking it, with
@@ -78,7 +78,7 @@ function CookieSettingsDialog() {
 function CookieSettingsForm({ initial }: { initial: ConsentCategories }) {
     const { parties, save, saving, failed, choice, statementUrl, texts } = useCookieConsent();
     const [selected, setSelected] = useState<ConsentCategories>(initial);
-    const givenAt = formatConsentDate(choice?.given_at ?? null, texts);
+    const givenAt = useConsentDate(choice?.given_at);
     const categories: { key: ConsentCategory; title: string; text: string }[] = [
         { key: "functional", title: texts.functionalTitle, text: texts.functionalText },
         { key: "statistics", title: texts.statisticsTitle, text: texts.statisticsText },

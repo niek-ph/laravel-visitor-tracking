@@ -4,7 +4,7 @@
   "title": "Scripts en pixels",
   "description": "The script settings: the page that turns services on and off and changes their ids (Consent::scriptSettingsRoutes()).",
   "dependencies": [
-    "@niek-ph/laravel-visitor-tracking",
+    "@niek-ph/laravel-visitor-tracking@^1.2.0",
     "@inertiajs/react",
     "lucide-react"
   ],

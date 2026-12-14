@@ -29,6 +29,8 @@ class TrackingScriptController extends Controller
 {
     public function edit(Request $request, TrackingScripts $trackingScripts): Response
     {
+        abort_unless(UpdateTrackingScriptsRequest::canManage(), 403);
+
         $settings = Consent::settingModel()::query()
             ->with('identifierChangedBy')
             ->get()

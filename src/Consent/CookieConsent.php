@@ -22,6 +22,11 @@ final readonly class CookieConsent
     private const string ATTRIBUTE = 'visitor_tracking_cookie_consent';
 
     /**
+     * The choice read from the cookie in this request, also when there is none, so it is read once.
+     */
+    private const string READ_ATTRIBUTE = 'visitor_tracking_cookie_consent_read';
+
+    /**
      * Per category key whether the visitor allows it; a category that is missing is not allowed.
      *
      * @var array<string, bool>
@@ -68,9 +73,15 @@ final readonly class CookieConsent
             return $choice;
         }
 
-        $value = $request->cookie(self::cookieName());
+        if ($request->attributes->has(self::READ_ATTRIBUTE)) {
+            return $request->attributes->get(self::READ_ATTRIBUTE);
+        }
 
-        return is_string($value) && $value !== '' ? self::fromValue($value, resolve(TrackingScripts::class)->consentParties()) : null;
+        $value = $request->cookie(self::cookieName());
+        $consent = is_string($value) && $value !== '' ? self::fromValue($value, resolve(TrackingScripts::class)->consentParties()) : null;
+        $request->attributes->set(self::READ_ATTRIBUTE, $consent);
+
+        return $consent;
     }
 
     /**

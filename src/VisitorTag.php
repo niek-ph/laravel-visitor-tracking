@@ -28,15 +28,24 @@ class VisitorTag
     }
 
     /**
-     * The tag of the request: resolved once per request and then reused.
+     * The tag of the request: resolved once per request and then reused. A new tag whose cookie was
+     * not queued, because the request was not tracked then, gets it once the request is tracked,
+     * such as after a choice in the cookie notice in this request.
      *
-     * @return array{0: string, 1: bool}
+     * @return array{0: string, 1: bool, 2: bool}
      */
     private function resolve(Request $request): array
     {
         $resolved = $request->attributes->get(self::REQUEST_ATTRIBUTE);
 
         if (is_array($resolved)) {
+            [$tag, $returning, $queued] = $resolved + [2 => true];
+
+            if (! $returning && ! $queued && $this->queueCookie($request, $tag)) {
+                $resolved = [$tag, $returning, true];
+                $request->attributes->set(self::REQUEST_ATTRIBUTE, $resolved);
+            }
+
             return $resolved;
         }
 
@@ -50,7 +59,7 @@ class VisitorTag
     /**
      * Retrieve the visitor tag from the request or generate a new one and queue it as a cookie.
      *
-     * @return array{0: string, 1: bool}
+     * @return array{0: string, 1: bool, 2: bool} the tag, whether the browser sent it, and whether its cookie is queued or sent
      */
     private function retrieve(Request $request): array
     {
@@ -58,16 +67,15 @@ class VisitorTag
 
         if (empty($tag) || ! $this->isValidTagFormat($tag)) {
             $tag = $this->generate($request);
-            $this->queueCookie($request, $tag);
 
-            return [$tag, false];
+            return [$tag, false, $this->queueCookie($request, $tag)];
         }
 
         if ($this->shouldRenew($tag)) {
             $this->queueCookie($request, $tag);
         }
 
-        return [$tag, true];
+        return [$tag, true, true];
     }
 
     /**
@@ -83,10 +91,10 @@ class VisitorTag
      * an event made for a request that is not, such as one without the consent the site needs, sets
      * no cookie. The duration is configured in seconds, the cookie jar takes minutes.
      */
-    private function queueCookie(Request $request, string $tag): void
+    private function queueCookie(Request $request, string $tag): bool
     {
         if (! VisitorTracking::shouldTrack($request)) {
-            return;
+            return false;
         }
 
         Cookie::queue(
@@ -98,6 +106,8 @@ class VisitorTag
             true,
             true
         );
+
+        return true;
     }
 
     /**

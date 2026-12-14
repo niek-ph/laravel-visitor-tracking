@@ -4,8 +4,11 @@ namespace NiekPH\LaravelVisitorTracking\Consent\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use NiekPH\LaravelVisitorTracking\Consent\ConsentCategory;
 use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
 use NiekPH\LaravelVisitorTracking\Consent\CookieConsentEvent;
+use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
 use NiekPH\LaravelVisitorTracking\VisitorTracking;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,7 +45,29 @@ class TrackCookieConsent
             $session->put(self::sessionKey(), $consent->toArray());
         }
 
-        return $next($request);
+        $response = $next($request);
+
+        self::forgetVisitorCookieWithoutConsent($request);
+
+        return $response;
+    }
+
+    /**
+     * Without own statistics without consent (visitor-tracking.consent.analytics_without_consent),
+     * the visitor cookie goes as long as there is no consent for statistics, also after the notice
+     * asks again. After the response, so a choice made in this request counts.
+     */
+    private static function forgetVisitorCookieWithoutConsent(Request $request): void
+    {
+        $cookie = (string) config('visitor-tracking.cookie_name');
+
+        if (CookieStatement::analyticsWithoutConsent()
+            || $request->cookie($cookie) === null
+            || CookieConsent::fromRequest($request)?->allows(ConsentCategory::STATISTICS) === true) {
+            return;
+        }
+
+        Cookie::queue(Cookie::forget($cookie));
     }
 
     /**

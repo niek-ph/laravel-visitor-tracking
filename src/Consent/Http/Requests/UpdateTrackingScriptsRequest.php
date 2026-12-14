@@ -4,6 +4,7 @@ namespace NiekPH\LaravelVisitorTracking\Consent\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 
 /**
@@ -12,6 +13,24 @@ use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
  */
 class UpdateTrackingScriptsRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        return self::canManage();
+    }
+
+    /**
+     * Whether the user of the request may open the script settings and turn services on and off:
+     * with the gate in visitor-tracking.consent.script_settings.gate, or, without one, whoever the
+     * routes around Consent::scriptSettingsRoutes() let in.
+     */
+    public static function canManage(): bool
+    {
+        $gate = config('visitor-tracking.consent.script_settings.gate');
+
+        return ! is_string($gate) || $gate === ''
+            || Gate::forUser(request()->user(config('visitor-tracking.consent.script_settings.guard')))->allows($gate);
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

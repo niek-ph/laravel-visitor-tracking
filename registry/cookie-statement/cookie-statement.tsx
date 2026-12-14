@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { CookieStatementCategory, CookieStatementParty } from "@niek-ph/laravel-visitor-tracking";
-import { formatConsentDate, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
+import { useConsentDate, useCookieConsent } from "@niek-ph/laravel-visitor-tracking";
 
 /**
  * The part of the cookie statement that comes from the site itself: the choice of the visitor with
@@ -46,7 +46,7 @@ export function CookieStatement({ categories }: { categories: CookieStatementCat
 
 function YourChoice() {
     const { choice, parties, openSettings, texts } = useCookieConsent();
-    const givenAt = formatConsentDate(choice?.given_at ?? null, texts);
+    const givenAt = useConsentDate(choice?.given_at);
     const categories = [
         { key: "functional", title: texts.functionalTitle },
         { key: "statistics", title: texts.statisticsTitle },

@@ -2,10 +2,14 @@
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Queue;
+use NiekPH\LaravelVisitorTracking\Consent\CookieConsent;
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
+use NiekPH\LaravelVisitorTracking\VisitorTag;
 
 uses(RefreshDatabase::class);
 
@@ -44,4 +48,31 @@ it('prunes old proof of consent every day', function () {
     $commands = collect(resolve(Schedule::class)->events())->map->command->filter(fn (?string $command) => str_contains((string) $command, 'model:prune'));
 
     expect($commands->sole())->toContain('ConsentRecord');
+});
+
+it('removes the visitor cookie when the notice asks again', function () {
+    $this->withCookie('visitor_tag', 'anon_returning:'.time())
+        ->get('/page')
+        ->assertOk()
+        ->assertCookieExpired('visitor_tag');
+});
+
+it('keeps the visitor cookie of a visitor who allows statistics', function () {
+    $this->withCookie('visitor_tag', 'anon_returning:'.time())
+        ->withCookie('consent', consentCookieValue(true, false))
+        ->get('/page')
+        ->assertOk()
+        ->assertCookieMissing('visitor_tag');
+});
+
+it('sets the visitor cookie once consent comes later in the same request', function () {
+    $request = Request::create('/');
+
+    new VisitorTag($request);
+    expect(Cookie::getQueuedCookies())->toBe([]);
+
+    CookieConsent::fromValue(consentCookieValue(true, false), [])->remember($request);
+    new VisitorTag($request);
+
+    expect(collect(Cookie::getQueuedCookies())->map->getName()->all())->toContain('visitor_tag');
 });

@@ -17,6 +17,7 @@ use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class VisitorTrackingServiceProvider extends PackageServiceProvider
 {
@@ -29,8 +30,9 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
 
         $this->app->terminating(fn () => $this->dispatchEvents());
 
-        // A choice in the cookie notice (Consent::routes()): a person makes a few, a script many.
-        RateLimiter::for('visitor-tracking-consent', fn (Request $request) => Limit::perMinute(20)->by((string) $request->ip()));
+        // A choice in the cookie notice (Consent::routes()): a person makes a few, a script many. By the
+        // address from the proxy header, and for IPv6 by its /64 network, which one client controls.
+        RateLimiter::for('visitor-tracking-consent', fn (Request $request) => Limit::perMinute(20)->by(self::rateLimitKey($request)));
 
         $this->allowServerReadableCookies();
         $this->pruneConsentRecords();
@@ -63,6 +65,15 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
                     ->askToRunMigrations()
                     ->askToStarRepoOnGitHub('niek-ph/laravel-visitor-tracking');
             });
+    }
+
+    private static function rateLimitKey(Request $request): string
+    {
+        $ipAddress = (string) ClientData::ipAddress($request);
+
+        return filter_var($ipAddress, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false
+            ? IpUtils::anonymize($ipAddress, 1, 8)
+            : $ipAddress;
     }
 
     /**
@@ -113,7 +124,16 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
 
             $schedule->command('model:prune', ['--model' => [$model]])
                 ->daily()
-                ->when(fn (): bool => Schema::connection(config('visitor-tracking.database.connection'))->hasTable(new $model()->getTable()));
+                ->when(function () use ($model): bool {
+                    try {
+                        return Schema::connection(config('visitor-tracking.database.connection'))->hasTable(new $model()->getTable());
+                    } catch (\Throwable $exception) {
+                        // Without the database, skip this task, not the tasks of the site after it.
+                        report($exception);
+
+                        return false;
+                    }
+                });
         });
     }
 

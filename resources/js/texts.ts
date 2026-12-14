@@ -92,7 +92,7 @@ export const consentTexts: Record<"nl" | "en" | "de" | "es", ConsentTexts> = {
         marketingText: "Advertising and email services measure which ads and emails work, and show you ads that suit you. They get data about your visit for this.",
         with: "With",
         and: "and",
-        whichCookies: "Which cookies and services exactly is in the",
+        whichCookies: "Which cookies and services exactly are listed in the",
         statementLinkInline: "cookie statement",
         consentId: "Your consent ID is",
         givenOn: "given on",
