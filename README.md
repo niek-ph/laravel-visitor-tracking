@@ -28,30 +28,6 @@ See the **[installation guide](INSTALLATION.md)**: visitor tracking, the cookie 
 and in the browser, the shadcn components, the cookie statement and script settings pages, events
 for the pixels, adding an external service, languages, the configuration and upgrading.
 
-## Developing
-
-- The server lives in `src`, its tests in `tests` (`composer test`, `composer analyse`, `composer format`).
-  `TEST_ID_TYPE=uuid` or `ulid` runs them with string keys, and `DB_CONNECTION=pgsql` or `mysql` with
-  `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` on another database.
-  Run the tests on PostgreSQL and MySQL too with `DB_CONNECTION=pgsql` or `DB_CONNECTION=mysql`.
-- The browser package lives in `resources/js`, its tests in `tests/js` (`npm test`, `npm run typecheck`).
-- The shadcn components live in `registry/`; rebuild `public/r` after a change with `npx shadcn build`.
-
-## Releasing
-
-One command releases the Composer package and the npm package with the same version, from a clean,
-current `main`, logged in to npm (`npm login`) and GitHub (`gh auth login`):
-
-```bash
-npm run release -- 1.2.0            # or patch, minor, major, 1.3.0-beta.1
-npm run release -- 1.2.0 --dry-run  # only the checks
-```
-
-It runs Pint, PHPStan, Pest, the typecheck, the JavaScript tests and the registry build, sets the
-version in `package.json`, commits "Versie 1.2.0", tags `v1.2.0` and pushes both. The tag starts the
-release workflow for Packagist and the GitHub release; when that passes, it publishes to npm, a
-prerelease under `next`. A plain `npm publish` checks that its version is tagged on GitHub first.
-
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
