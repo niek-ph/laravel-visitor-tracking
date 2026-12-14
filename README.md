@@ -9,6 +9,9 @@ sites.
   consent, a settings page to turn them off and change their ids, a cookie statement built from
   what is on, one `track()` for events to every pixel, and texts in Dutch, English, German and
   Spanish.
+- **Traffic sources and retention (opt-in):** where a visit came from, daily totals that stay when
+  the raw tracking goes, minimizing the tracking of visitors without consent, and a retention with
+  an anonymous archive.
 
 It comes in three parts with one version:
 

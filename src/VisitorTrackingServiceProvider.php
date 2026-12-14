@@ -9,6 +9,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use NiekPH\LaravelVisitorTracking\Analytics\DailyTotals;
+use NiekPH\LaravelVisitorTracking\Commands\MinimizeCommand;
+use NiekPH\LaravelVisitorTracking\Commands\PruneCommand;
+use NiekPH\LaravelVisitorTracking\Commands\RollupCommand;
 use NiekPH\LaravelVisitorTracking\Consent\Consent;
 use NiekPH\LaravelVisitorTracking\Consent\CookieStatement;
 use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
@@ -36,11 +40,16 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
 
         $this->allowServerReadableCookies();
         $this->pruneConsentRecords();
+        $this->scheduleAnalytics();
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__.'/../database/migrations/create_visitor_tracking_consent_tables.php.stub' => $this->consentMigrationPath(),
+                __DIR__.'/../database/migrations/create_visitor_tracking_consent_tables.php.stub' => $this->migrationPath('create_visitor_tracking_consent_tables'),
             ], 'visitor-tracking-consent-migrations');
+
+            $this->publishes([
+                __DIR__.'/../database/migrations/create_visitor_tracking_analytics_tables.php.stub' => $this->migrationPath('create_visitor_tracking_analytics_tables'),
+            ], 'visitor-tracking-analytics-migrations');
         }
     }
 
@@ -50,6 +59,8 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
         // The settings of the services are read at most once per request.
         $this->app->scoped(TrackingScripts::class);
         $this->app->scoped(CookieStatement::class);
+        // Today's live totals are read once per request.
+        $this->app->scoped(DailyTotals::class);
 
         $package
             ->name('laravel-visitor-tracking')
@@ -57,6 +68,7 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
             ->hasTranslations()
             ->hasViews()
             ->hasMigration('create_visitor_tracking_tables')
+            ->hasCommands([RollupCommand::class, MinimizeCommand::class, PruneCommand::class])
             ->hasInstallCommand(function (InstallCommand $command) {
                 $command
                     ->publishConfigFile()
@@ -77,19 +89,19 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Where the consent migration is published: the file a site published before, so publishing again
+     * Where an optional migration is published: the file a site published before, so publishing again
      * makes no copy, or else one timestamped after the base migration, which Spatie's package tools
      * time one second from now: the consent tables refer to the visitors table.
      */
-    private function consentMigrationPath(): string
+    private function migrationPath(string $name): string
     {
-        $published = glob(database_path('migrations/*_create_visitor_tracking_consent_tables.php')) ?: [];
+        $published = glob(database_path("migrations/*_{$name}.php")) ?: [];
 
         if ($published !== []) {
             return $published[0];
         }
 
-        return database_path('migrations/'.now()->addSeconds(2)->format('Y_m_d_His').'_create_visitor_tracking_consent_tables.php');
+        return database_path('migrations/'.now()->addSeconds(2)->format('Y_m_d_His')."_{$name}.php");
     }
 
     /**
@@ -134,6 +146,28 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
                         return false;
                     }
                 });
+        });
+    }
+
+    /**
+     * The commands of the daily totals and the retention, when visitor-tracking.analytics.schedule is
+     * on: the totals every hour (today and yesterday again), the minimizing every day and the pruning
+     * on the first of the month, only with a retention.
+     */
+    private function scheduleAnalytics(): void
+    {
+        if (! $this->app['config']->get('visitor-tracking.analytics.schedule')) {
+            return;
+        }
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('visitor-tracking:rollup')->hourly()->onOneServer()->withoutOverlapping();
+            $schedule->command('visitor-tracking:minimize')->daily()->onOneServer()->withoutOverlapping();
+            $schedule->command('visitor-tracking:prune', ['--force'])
+                ->monthly()
+                ->onOneServer()
+                ->withoutOverlapping()
+                ->when(fn (): bool => filled(config('visitor-tracking.analytics.retention_months')));
         });
     }
 

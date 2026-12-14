@@ -2,13 +2,17 @@
 
 namespace NiekPH\LaravelVisitorTracking\Models;
 
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use NiekPH\LaravelVisitorTracking\ClientData;
+use NiekPH\LaravelVisitorTracking\Consent\CookieConsentEvent;
 use NiekPH\LaravelVisitorTracking\Database\Factories\VisitorFactory;
 use NiekPH\LaravelVisitorTracking\Models\Concerns\UsesConfiguredIdType;
 use NiekPH\LaravelVisitorTracking\VisitorTag;
@@ -105,5 +109,88 @@ class Visitor extends Model
                 'geo_longitude' => $clientData->getLongitude(),
             ]
         );
+    }
+
+    /**
+     * Visitors whose latest choice in the cookie notice allows statistics: their visits may show one
+     * by one (VisitorConsent).
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeWithStatisticsConsent(Builder $query): void
+    {
+        $query->whereExists($this->latestChoiceAllowing('statistics'));
+    }
+
+    /**
+     * Visitors without consent for statistics: no choice yet, or a latest choice that refuses it.
+     * They only count in the totals.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeWithoutStatisticsConsent(Builder $query): void
+    {
+        $query->whereNotExists($this->latestChoiceAllowing('statistics'));
+    }
+
+    /**
+     * Visitors whose latest choice in the cookie notice allows marketing.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeWithMarketingConsent(Builder $query): void
+    {
+        $query->whereExists($this->latestChoiceAllowing('marketing'));
+    }
+
+    /**
+     * Visitors who made a choice in the cookie notice, whatever it was.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeWithConsentChoice(Builder $query): void
+    {
+        $events = new (VisitorTracking::$eventModel)()->getTable();
+        $visitorId = $this->qualifyColumn('id');
+
+        $query->whereExists(fn (QueryBuilder $choice): QueryBuilder => $choice->from($events, 'choice')
+            ->whereColumn('choice.visitor_id', $visitorId)
+            ->where('choice.name', CookieConsentEvent::NAME));
+    }
+
+    /**
+     * Visitors that visitor-tracking:prune removes: without an account and last active before the
+     * cutoff. Override it to keep more, such as visitors with a cart, and call the parent.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeExpired(Builder $query, \DateTimeInterface $before): void
+    {
+        $query->whereNull('user_id')->where('updated_at', '<', $before);
+    }
+
+    /**
+     * The latest cookie_consent event of the visitor, when it allows the category: in a region without
+     * the duty to ask, everything is allowed.
+     *
+     * @return Closure(QueryBuilder): void
+     */
+    private function latestChoiceAllowing(string $category): Closure
+    {
+        $events = new (VisitorTracking::$eventModel)()->getTable();
+        $visitorId = $this->qualifyColumn('id');
+
+        return function (QueryBuilder $choice) use ($events, $visitorId, $category): void {
+            $choice->from($events, 'choice')
+                ->whereColumn('choice.visitor_id', $visitorId)
+                ->where('choice.name', CookieConsentEvent::NAME)
+                ->whereNotExists(fn (QueryBuilder $later): QueryBuilder => $later->from($events, 'later')
+                    ->whereColumn('later.visitor_id', 'choice.visitor_id')
+                    ->where('later.name', CookieConsentEvent::NAME)
+                    ->whereColumn('later.id', '>', 'choice.id'))
+                ->where(fn (QueryBuilder $allows): QueryBuilder => $allows
+                    ->where("choice.data->{$category}", true)
+                    ->orWhere('choice.data->required_in_region', false));
+        };
     }
 }

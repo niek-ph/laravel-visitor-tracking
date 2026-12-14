@@ -15,6 +15,8 @@ use NiekPH\LaravelVisitorTracking\Consent\Services\TikTok;
 use NiekPH\LaravelVisitorTracking\Consent\Services\WebwinkelKeur;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
+use NiekPH\LaravelVisitorTracking\Models\Visitor;
+use NiekPH\LaravelVisitorTracking\Models\VisitorEvent;
 use NiekPH\LaravelVisitorTracking\Tests\TestCase;
 use NiekPH\LaravelVisitorTracking\TrackingEvents\TrackingEvent;
 
@@ -135,4 +137,18 @@ function consentCookieValue(bool $statistics, bool $marketing, ?array $parties =
 function queuedTrackingEvents(): Collection
 {
     return Queue::pushed(InsertEventsJob::class)->flatMap(fn (InsertEventsJob $job) => $job->events)->values();
+}
+
+/**
+ * A choice in the cookie notice as TrackCookieConsent records it.
+ */
+function recordCookieConsent(Visitor $visitor, DateTimeInterface $at, bool $statistics = true, bool $marketing = false): VisitorEvent
+{
+    return VisitorEvent::factory()->create([
+        'visitor_id' => $visitor->id,
+        'name' => 'cookie_consent',
+        'url' => 'https://example.com/',
+        'data' => ['functional' => false, 'statistics' => $statistics, 'marketing' => $marketing, 'required_in_region' => true],
+        'created_at' => $at,
+    ]);
 }

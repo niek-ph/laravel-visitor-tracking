@@ -4,6 +4,8 @@ namespace NiekPH\LaravelVisitorTracking\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use NiekPH\LaravelVisitorTracking\Analytics\TrafficSource;
+use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
 use NiekPH\LaravelVisitorTracking\Facades\VisitorTracking;
 use NiekPH\LaravelVisitorTracking\TrackingEvents\PageViewEvent;
 use NiekPH\LaravelVisitorTracking\VisitorTag;
@@ -32,9 +34,37 @@ class TrackPageView
             return;
         }
 
-        VisitorTracking::track(new PageViewEvent($request));
+        VisitorTracking::track(new PageViewEvent($request, $this->pageViewData($request)));
 
         $this->tracked = true;
+    }
+
+    /**
+     * What a page view keeps besides its address. With visitor-tracking.analytics.record_referrer the
+     * host name of the site it came from, when that is another site (TrafficSource). With the cookie
+     * notice, a full page load also keeps which scripts its head got: an Inertia visit keeps the
+     * scripts of the page it started on.
+     *
+     * @return array<string, mixed>
+     */
+    protected function pageViewData(Request $request): array
+    {
+        $data = [];
+
+        if (config('visitor-tracking.analytics.record_referrer')) {
+            $referrer = TrafficSource::referrerHost($request->headers->get('referer'), $request->getHost());
+
+            if ($referrer !== null) {
+                $data['referrer'] = $referrer;
+            }
+        }
+
+        if (! $request->hasHeader('X-Inertia') && (array) config('visitor-tracking.consent.services', []) !== []) {
+            $scripts = resolve(TrackingScripts::class);
+            $data['scripts'] = array_values(array_filter(array_keys($scripts->services()), $scripts->shouldLoad(...)));
+        }
+
+        return $data;
     }
 
     protected function isTrackablePageView(Request $request): bool

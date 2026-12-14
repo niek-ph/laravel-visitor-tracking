@@ -1,5 +1,6 @@
 <?php
 
+use NiekPH\LaravelVisitorTracking\Analytics\Models\DailyTotal;
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
 use NiekPH\LaravelVisitorTracking\Consent\Models\TrackingScriptSetting;
 use NiekPH\LaravelVisitorTracking\Models\Visitor;
@@ -268,6 +269,79 @@ return [
         'models' => [
             'consent_record' => ConsentRecord::class,
             'tracking_script_setting' => TrackingScriptSetting::class,
+        ],
+    ],
+
+    /**
+     * Where visits come from, and how long the raw tracking is kept. All of it is opt-in: a site that
+     * only tracks visits changes nothing until it turns a part on. Publish the migration of the daily
+     * totals with the tag visitor-tracking-analytics-migrations.
+     */
+    'analytics' => [
+        /**
+         * Keep the host name of the site a page view came from (www.google.com), never the full
+         * address, as "referrer" in the data of the page view. TrafficSource reads it.
+         */
+        'record_referrer' => false,
+
+        /**
+         * Hosts that are part of the site, such as a checkout elsewhere: no referrer. Wildcards
+         * work: '*.myshopify.com'. The site itself and its subdomains never count.
+         */
+        'internal_hosts' => [],
+
+        /**
+         * Parameters with the id of a Meta ad and where Meta showed it ({{ad.id}} and
+         * {{site_source_name}} in the URL parameters of an ad), such as ['tw_adid'] and ['tw_source'].
+         */
+        'meta_ad_id_parameters' => [],
+        'meta_placement_parameters' => [],
+
+        /**
+         * The time zone of the days of the daily totals. Null: the time zone of the app.
+         */
+        'timezone' => null,
+
+        /**
+         * Classes that add their own daily totals, such as products put in a cart. Each implements
+         * NiekPH\LaravelVisitorTracking\Analytics\Contracts\CountsDailyTotals.
+         */
+        'counters' => [],
+
+        /**
+         * The full months of raw events and visitors that visitor-tracking:prune keeps besides the
+         * current one. The daily totals stay. Null keeps everything.
+         */
+        'retention_months' => null,
+
+        /**
+         * A private disk that visitor-tracking:prune writes each month to as an anonymous gzipped
+         * CSV before it deletes it, under archive_path. Null: prune only with --without-archive.
+         */
+        'archive_disk' => null,
+        'archive_path' => 'visitor-events',
+
+        /**
+         * After how many hours visitor-tracking:minimize removes what points to a person from the
+         * tracking of visitors without consent for statistics: their IP address and user agent, the
+         * value of ad click ids, and the parameters below that name the recipient of an e-mail.
+         */
+        'minimize_after_hours' => 24,
+        'recipient_parameters' => ['_kx', 'email'],
+
+        /**
+         * Let the package schedule visitor-tracking:rollup (hourly), visitor-tracking:minimize (daily)
+         * and visitor-tracking:prune (monthly, only with retention_months). Off: the site schedules
+         * them itself.
+         */
+        'schedule' => false,
+
+        'tables' => [
+            'daily_totals' => 'visitor_daily_totals',
+        ],
+
+        'models' => [
+            'daily_total' => DailyTotal::class,
         ],
     ],
 
