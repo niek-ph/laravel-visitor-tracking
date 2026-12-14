@@ -63,6 +63,9 @@ class TestCase extends Orchestra
             $config->set('inertia.testing.ensure_pages_exist', false);
             // Known while the package boots, for the cookies the server reads; without an id it does not load.
             $config->set('visitor-tracking.consent.services', [Meta::class => null]);
+            // TEST_ID_TYPE=uuid or ulid runs the tests with string keys for visitors, events and users.
+            $config->set('visitor-tracking.database.id_type', testIdType());
+            $config->set('visitor-tracking.users.id_type', testIdType());
             $config->set('database.default', env('DB_CONNECTION', 'testbench'));
             $config->set('database.connections.testbench', [
                 'driver' => 'sqlite',

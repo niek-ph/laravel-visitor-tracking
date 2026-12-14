@@ -38,6 +38,20 @@ php artisan vendor:publish --tag=visitor-tracking-config --tag=visitor-tracking-
 php artisan migrate
 ```
 
+**UUID or ULID keys.** By default the tables of the package have auto-incrementing keys. For a site
+with UUIDs, set both types in `config/visitor-tracking.php` before you migrate, as they decide the
+columns:
+
+```php
+'users' => ['id_type' => 'uuid', /* ... */],       // the keys of your users table
+'database' => ['id_type' => 'uuid', /* ... */],    // the keys of the package's tables
+```
+
+With `uuid` every table of the package (visitors, events, script settings and daily totals) gets
+UUIDv7 keys, which are ordered by time, and `visitor_id` and `user_id` become UUID columns; `ulid`
+works the same way. Proof of consent always has a UUIDv7 as its consent id. The tests run with all
+three key types on SQLite, PostgreSQL and MySQL.
+
 Track page views by adding the middleware to the web group in `bootstrap/app.php`:
 
 ```php

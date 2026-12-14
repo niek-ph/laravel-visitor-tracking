@@ -2,6 +2,10 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
+use NiekPH\LaravelVisitorTracking\Analytics\DailyTotals;
+use NiekPH\LaravelVisitorTracking\Analytics\Days;
+use NiekPH\LaravelVisitorTracking\Analytics\Models\DailyTotal;
+use NiekPH\LaravelVisitorTracking\Consent\Models\TrackingScriptSetting;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
 use NiekPH\LaravelVisitorTracking\Models\Visitor;
 use NiekPH\LaravelVisitorTracking\Models\VisitorEvent;
@@ -47,4 +51,23 @@ it('generates string ids when the models are created', function (string $idType,
     expect($visitor->getKey())->toMatch($pattern)
         ->and($event->getKey())->toMatch($pattern)
         ->and($visitor->fresh()->events->sole()->is($event))->toBeTrue();
+})->with('string id types');
+
+it('gives the script settings and the daily totals string ids too', function (string $idType, string $pattern) {
+    Config::set('visitor-tracking.database.id_type', $idType);
+    visitorTrackingMigration()->up();
+    consentMigration()->up();
+    analyticsMigration()->down();
+    analyticsMigration()->up();
+
+    $setting = TrackingScriptSetting::query()->create(['script' => 'meta', 'enabled' => false]);
+    VisitorEvent::factory()->create(['name' => 'sign_up', 'created_at' => now()]);
+    resolve(DailyTotals::class)->store(Days::today());
+
+    expect($setting->getKey())->toMatch($pattern)
+        ->and(DailyTotal::query()->pluck('id')->all())->not->toBeEmpty()->each->toMatch($pattern);
+
+    analyticsMigration()->down();
+    Config::set('visitor-tracking.database.id_type', testIdType());
+    analyticsMigration()->up();
 })->with('string id types');

@@ -3,6 +3,7 @@
 namespace NiekPH\LaravelVisitorTracking\Analytics\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use NiekPH\LaravelVisitorTracking\Models\Concerns\UsesConfiguredIdType;
 
 /**
  * One total of one local day of the visitor tracking, such as the new visitors on a phone or the page
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DailyTotal extends Model
 {
+    use UsesConfiguredIdType;
+
     public $timestamps = false;
 
     protected $fillable = ['date', 'metric', 'dimension', 'value'];

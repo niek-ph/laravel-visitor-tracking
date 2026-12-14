@@ -179,7 +179,12 @@ class DailyTotals
             self::query()->where('date', $date)->delete();
 
             foreach (array_chunk($rows, self::INSERT_BATCH) as $batch) {
-                self::query()->insert(array_map(fn (array $row): array => [...$row, 'date' => $date], $batch));
+                // A bulk insert skips the model, so a uuid or ulid key is made here.
+                self::query()->insert(array_map(fn (array $row): array => array_filter(
+                    ['id' => VisitorTracking::newId(), ...$row, 'date' => $date],
+                    fn (mixed $value, string $column): bool => $column !== 'id' || $value !== null,
+                    ARRAY_FILTER_USE_BOTH,
+                ), $batch));
             }
         });
 

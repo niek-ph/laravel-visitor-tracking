@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User;
 use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
+use NiekPH\LaravelVisitorTracking\Models\Concerns\UsesConfiguredIdType;
 
 /**
  * A service in the head of the site as set in the script settings. A service without a row keeps its
@@ -24,6 +25,8 @@ use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
  */
 class TrackingScriptSetting extends Model
 {
+    use UsesConfiguredIdType;
+
     protected $fillable = [
         'script',
         'enabled',

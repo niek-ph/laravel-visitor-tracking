@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Foundation\Auth\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -8,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
 use NiekPH\LaravelVisitorTracking\Models\Visitor;
+use NiekPH\LaravelVisitorTracking\Tests\Fixtures\User;
 use NiekPH\LaravelVisitorTracking\TrackingEvents\PageViewEvent;
 use NiekPH\LaravelVisitorTracking\VisitorTracking;
 
@@ -22,8 +22,9 @@ beforeEach(function () {
 /**
  * A user that also exists in the users table, for the foreign key on Postgres and MySQL.
  */
-function userWithId(int $id): User
+function userWithId(int $number): User
 {
+    $id = testUserId($number);
     DB::table('users')->insertOrIgnore(['id' => $id]);
 
     $user = new User;
@@ -45,7 +46,7 @@ it('keeps the account link when the visitor is anonymous again', function () {
     new InsertEventsJob([new PageViewEvent($loggedIn)])->handle();
     new InsertEventsJob([new PageViewEvent($loggedOut)])->handle();
 
-    expect(Visitor::sole()->user_id)->toBe(7);
+    expect(Visitor::sole()->user_id)->toBe(testUserId(7));
 });
 
 it('links the visitor to an account through identify', function () {
@@ -57,7 +58,7 @@ it('links the visitor to an account through identify', function () {
 
     $visitor = Visitor::sole();
 
-    expect($visitor->user_id)->toBe(42)
+    expect($visitor->user_id)->toBe(testUserId(42))
         ->and($visitor->events->pluck('name')->all())->toBe(['identify']);
 });
 
@@ -71,5 +72,5 @@ it('links visitors to the user of the configured guard', function () {
     $this->get('/', ['User-Agent' => chromeUserAgent()]);
     handleQueuedTrackingJobs();
 
-    expect(Visitor::sole()->user_id)->toBe(2);
+    expect(Visitor::sole()->user_id)->toBe(testUserId(2));
 });

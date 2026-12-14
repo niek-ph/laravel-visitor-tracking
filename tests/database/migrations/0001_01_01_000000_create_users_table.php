@@ -13,7 +13,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->id();
+            match (getenv('TEST_ID_TYPE') ?: 'bigInteger') {
+                'uuid' => $table->uuid('id')->primary(),
+                'ulid' => $table->ulid('id')->primary(),
+                default => $table->id(),
+            };
             $table->string('name')->nullable();
             $table->string('password')->nullable();
         });

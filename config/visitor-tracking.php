@@ -97,8 +97,8 @@ return [
      */
     'users' => [
         /**
-         * The type of user ID column to create in the migration.
-         * Options: 'uuid', 'ulid', 'bigInteger'
+         * The type of the keys of the users table, which the user_id columns refer to.
+         * Options: 'bigInteger' (auto-increment), 'uuid' or 'ulid'.
          */
         'id_type' => 'bigInteger',
 
@@ -135,8 +135,9 @@ return [
 
     'database' => [
         /**
-         * The type of user ID column to create in the migration.
-         * Options: 'uuid', 'ulid', 'bigInteger'
+         * The type of the primary keys of the tables of the package and of the visitor_id columns.
+         * Options: 'bigInteger' (auto-increment), 'uuid' (UUIDv7, ordered by time) or 'ulid'. Set it
+         * before the first migration: it decides the columns. Proof of consent always has a UUIDv7.
          */
         'id_type' => 'bigInteger',
 

@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Foundation\Auth\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -9,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use NiekPH\LaravelVisitorTracking\Jobs\InsertEventsJob;
+use NiekPH\LaravelVisitorTracking\Tests\Fixtures\User;
 use NiekPH\LaravelVisitorTracking\VisitorTag;
 use NiekPH\LaravelVisitorTracking\VisitorTracking;
 
@@ -77,8 +77,8 @@ it('tracks authenticated user visits and stores user_id', function () {
 
     // Create a user and authenticate
     $user = new User;
-    $user->id = 456;
-    DB::table('users')->insert(['id' => 456]);
+    $user->id = testUserId(456);
+    DB::table('users')->insert(['id' => testUserId(456)]);
 
     $userAgent = generateUserAgent();
 
@@ -102,7 +102,7 @@ it('tracks authenticated user visits and stores user_id', function () {
     $visitorModel = VisitorTracking::$visitorModel;
     $this->assertDatabaseHas($visitorModel::make()->getTable(), [
         'tag' => $visitorTag,
-        'user_id' => 456,
+        'user_id' => testUserId(456),
     ]);
 
     // Assert event was created
@@ -114,7 +114,7 @@ it('tracks authenticated user visits and stores user_id', function () {
         'name' => 'page_view',
     ]);
 
-    expect($visitorTag)->toStartWith('user_456:');
+    expect($visitorTag)->toStartWith('user_'.testUserId(456).':');
 });
 
 it('updates existing visitor on subsequent visits', function () {

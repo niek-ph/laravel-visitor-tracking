@@ -6,6 +6,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
+    use UsesTestIdType;
+
     public $timestamps = false;
 
     protected $guarded = [];
