@@ -120,6 +120,12 @@ effect on privacy (article 11.7a of the Telecommunications Act); check whether t
 to the site allows it. With `false` the package sets no visitor cookie and stores no events until
 the visitor allows statistics, and removes the visitor cookie when they refuse.
 
+A site that already has these tables or keeps its choices elsewhere sets `session_key`,
+`script_settings.throttle` (a rate limiter of its own) and `models` (subclasses of the package models)
+in the config. The proof stores the user of `users.guard` by `users.column`, like the visitors table;
+`identifier_changed_by` stores the key of the user of `script_settings.guard`, which may live in
+another table, so it has no foreign key.
+
 Proof of consent is pruned every day after `record_retention_months`: the package schedules
 `model:prune` for its model, as that command only finds the models in `app/Models` by itself.
 

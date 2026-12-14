@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
+use NiekPH\LaravelVisitorTracking\Consent\Consent;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Requests\UpdateTrackingScriptIdentifierRequest;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Requests\UpdateTrackingScriptsRequest;
 use NiekPH\LaravelVisitorTracking\Consent\Models\TrackingScriptSetting;
@@ -28,7 +29,7 @@ class TrackingScriptController extends Controller
 {
     public function edit(Request $request, TrackingScripts $trackingScripts): Response
     {
-        $settings = TrackingScriptSetting::query()
+        $settings = Consent::settingModel()::query()
             ->with('identifierChangedBy')
             ->get()
             ->keyBy('script');
@@ -49,7 +50,7 @@ class TrackingScriptController extends Controller
     public function update(UpdateTrackingScriptsRequest $request): RedirectResponse
     {
         foreach ($request->settings() as $script => $setting) {
-            TrackingScriptSetting::query()->updateOrCreate(['script' => $script], $setting);
+            Consent::settingModel()::query()->updateOrCreate(['script' => $script], $setting);
         }
 
         $this->flash(__('visitor-tracking::script_settings.saved'));
@@ -65,7 +66,7 @@ class TrackingScriptController extends Controller
         $previous = $trackingScripts->identifier($service);
 
         // A new row keeps the service as it was.
-        $setting = TrackingScriptSetting::query()->firstOrNew(['script' => $service->key()], ['enabled' => $trackingScripts->isEnabled($service)]);
+        $setting = Consent::settingModel()::query()->firstOrNew(['script' => $service->key()], ['enabled' => $trackingScripts->isEnabled($service)]);
         $setting->forceFill([
             'identifier' => $request->identifier(),
             'previous_identifier' => $previous,

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ConsentState } from "../../resources/js/consent.js";
-import { everyCategory, xsrfToken } from "../../resources/js/consent.js";
+import type { ConsentState, TrackedEvent } from "../../resources/js/consent.js";
+import { createReplayBuffer, everyCategory, storageToClear, xsrfToken } from "../../resources/js/consent.js";
 import { bannerText, consentTexts, consentTextsFor, listNames } from "../../resources/js/texts.js";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -49,5 +49,46 @@ describe("texts", () => {
         expect(bannerText(parties({ statistics: [own, { key: "clarity", name: "Clarity" }], marketing: [{ key: "meta", name: "Meta" }] }), texts)).toBe(
             `${texts.bannerIntro} ${texts.bannerStatisticsShared} ${texts.bannerMarketing} ${texts.bannerEnd}`,
         );
+    });
+});
+
+describe("after a choice", () => {
+    const allowed = (categories: Partial<Record<"functional" | "statistics" | "marketing", boolean>>) => ({ ...everyCategory(false), ...categories });
+    const choice = (categories: Partial<Record<"functional" | "statistics" | "marketing", boolean>>) => ({ id: "a", given_at: null, categories: allowed(categories) });
+
+    it("clears a withdrawn category and loads the page again", () => {
+        expect(storageToClear(choice({ statistics: true, marketing: true }), allowed({ statistics: true }))).toEqual({ categories: ["marketing"], reload: true });
+    });
+
+    it("clears every refused category when the notice asked again, without loading the page", () => {
+        expect(storageToClear(null, allowed({ statistics: true }))).toEqual({ categories: ["functional", "marketing"], reload: false });
+    });
+
+    it("clears nothing when nothing is withdrawn", () => {
+        expect(storageToClear(choice({ marketing: true }), allowed({ statistics: true, marketing: true }))).toEqual({ categories: [], reload: false });
+    });
+});
+
+describe("the events of a page", () => {
+    const event = (eventId: string): TrackedEvent => ({ name: "view_item", eventId, valueInCents: undefined, currency: "EUR", items: [], searchTerm: undefined, properties: {} });
+
+    it("forgets them when the visitor goes to another page, so a page visited again sends them once", () => {
+        const buffer = createReplayBuffer();
+
+        buffer.add("/product/1", event("first"));
+        buffer.leaveFor("/cart", "/product/1");
+        buffer.leaveFor("/product/1", "/cart");
+        buffer.add("/product/1", event("second"));
+
+        expect(buffer.eventsFor("/product/1").map((replayed) => replayed.eventId)).toEqual(["second"]);
+    });
+
+    it("keeps them on a reload of the same page", () => {
+        const buffer = createReplayBuffer();
+
+        buffer.add("/product/1", event("first"));
+        buffer.leaveFor("/product/1", "/product/1");
+
+        expect(buffer.eventsFor("/product/1")).toHaveLength(1);
     });
 });

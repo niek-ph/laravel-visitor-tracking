@@ -67,7 +67,7 @@ class CookieConsentController extends Controller
             'statistics' => $consent->allows(ConsentCategory::STATISTICS),
             'marketing' => $consent->allows(ConsentCategory::MARKETING),
             'visitor_id' => $visitorId,
-            'user_id' => $request->user(config('visitor-tracking.consent.guard'))?->getAuthIdentifier(),
+            'user_id' => VisitorTracking::userIdFromRequest($request, config('visitor-tracking.consent.guard')),
             'method' => $method,
             'version' => CookieConsent::currentVersion(),
             'parties' => $parties,

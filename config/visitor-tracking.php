@@ -1,6 +1,7 @@
 <?php
 
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
+use NiekPH\LaravelVisitorTracking\Consent\Models\TrackingScriptSetting;
 use NiekPH\LaravelVisitorTracking\Models\Visitor;
 use NiekPH\LaravelVisitorTracking\Models\VisitorEvent;
 
@@ -186,7 +187,13 @@ return [
         'methods' => [],
 
         /**
-         * The auth guard whose user is stored with the proof. Leave null for the default guard.
+         * Where the session keeps the choice recorded in this visit, so a page records it once.
+         */
+        'session_key' => 'visitor_tracking_cookie_consent',
+
+        /**
+         * The auth guard whose user is stored with the proof, by users.column. Leave null for
+         * users.guard.
          */
         'guard' => null,
 
@@ -240,6 +247,11 @@ return [
              * The auth guard of the users who change ids, to confirm their password. Leave null for the default guard.
              */
             'guard' => null,
+
+            /**
+             * The rate limit of changing an id: "attempts,minutes" or the name of a rate limiter of the site.
+             */
+            'throttle' => '6,1',
         ],
 
         'tables' => [
@@ -249,6 +261,7 @@ return [
 
         'models' => [
             'consent_record' => ConsentRecord::class,
+            'tracking_script_setting' => TrackingScriptSetting::class,
         ],
     ],
 

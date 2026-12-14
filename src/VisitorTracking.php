@@ -100,11 +100,12 @@ class VisitorTracking
     }
 
     /**
-     * The id of the account that is logged in on the request, from the configured guard and column.
+     * The id of the account that is logged in on the request, from the configured guard and column:
+     * the value the user_id columns refer to. Pass a guard to read another one than users.guard.
      */
-    public static function userIdFromRequest(Request $request): int|string|null
+    public static function userIdFromRequest(Request $request, ?string $guard = null): int|string|null
     {
-        $user = $request->user(config('visitor-tracking.users.guard'));
+        $user = $request->user($guard ?? config('visitor-tracking.users.guard'));
 
         if ($user === null) {
             return null;

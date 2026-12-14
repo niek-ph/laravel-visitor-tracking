@@ -20,8 +20,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class TrackCookieConsent
 {
-    private const string SESSION_KEY = 'visitor_tracking_cookie_consent';
-
     /**
      * @param  Closure(Request): (Response)  $next
      */
@@ -35,16 +33,24 @@ class TrackCookieConsent
         $consent = CookieConsent::fromRequest($request);
 
         if (! $consent instanceof CookieConsent) {
-            if (! $session->has(self::SESSION_KEY)) {
-                $session->put(self::SESSION_KEY, false);
+            if (! $session->has(self::sessionKey())) {
+                $session->put(self::sessionKey(), false);
             }
-        } elseif (self::changed($session->get(self::SESSION_KEY), $consent->toArray())) {
-            self::record($request, $consent, remembered: ! $session->has(self::SESSION_KEY));
+        } elseif (self::changed($session->get(self::sessionKey()), $consent->toArray())) {
+            self::record($request, $consent, remembered: ! $session->has(self::sessionKey()));
         } else {
-            $session->put(self::SESSION_KEY, $consent->toArray());
+            $session->put(self::sessionKey(), $consent->toArray());
         }
 
         return $next($request);
+    }
+
+    /**
+     * Where the session keeps the choice recorded in this visit (visitor-tracking.consent.session_key).
+     */
+    private static function sessionKey(): string
+    {
+        return (string) config('visitor-tracking.consent.session_key', 'visitor_tracking_cookie_consent');
     }
 
     /**
@@ -74,7 +80,7 @@ class TrackCookieConsent
         }
 
         if ($request->hasSession()) {
-            $request->session()->put(self::SESSION_KEY, $consent->toArray());
+            $request->session()->put(self::sessionKey(), $consent->toArray());
         }
     }
 }

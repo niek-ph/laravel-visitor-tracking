@@ -224,7 +224,7 @@ class TrackingScripts
      */
     private function setting(string $key): ?array
     {
-        $this->settings ??= Cache::rememberForever(self::CACHE_KEY, fn (): array => TrackingScriptSetting::query()
+        $this->settings ??= Cache::rememberForever(self::CACHE_KEY, fn (): array => Consent::settingModel()::query()
             ->get()
             ->mapWithKeys(fn (TrackingScriptSetting $setting): array => [$setting->script => [
                 'enabled' => $setting->enabled,

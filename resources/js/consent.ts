@@ -170,6 +170,47 @@ export function withoutEmpty(data: Record<string, unknown>): Record<string, unkn
 }
 
 /**
+ * What a new choice clears from the browser. A withdrawn category: what its tools stored, and the
+ * page loads again, because a script that runs cannot be stopped. Without a valid choice before, as
+ * after a new version, an expired choice or a new service, every refused category: its tools may
+ * have stored something under the old choice, but none runs now, so the page need not load again.
+ */
+export function storageToClear(
+    previous: ConsentChoice | null,
+    next: ConsentCategories,
+): { categories: ConsentCategory[]; reload: boolean } {
+    if (previous === null) {
+        return { categories: consentCategories.filter((category) => !next[category]), reload: false };
+    }
+
+    const withdrawn = consentCategories.filter((category) => previous.categories[category] && !next[category]);
+
+    return { categories: withdrawn, reload: withdrawn.length > 0 };
+}
+
+/**
+ * The events of the page a tool should still get when it starts after consent on that page. A visit
+ * to another url empties it, so a page visited again does not send its events twice.
+ */
+export function createReplayBuffer() {
+    let entries: { url: string; event: TrackedEvent }[] = [];
+
+    return {
+        add(url: string, event: TrackedEvent) {
+            entries = [...entries.filter((entry) => entry.url === url), { url, event }];
+        },
+        leaveFor(url: string, current: string) {
+            if (url !== current) {
+                entries = [];
+            }
+        },
+        eventsFor(url: string): TrackedEvent[] {
+            return entries.filter((entry) => entry.url === url).map((entry) => entry.event);
+        },
+    };
+}
+
+/**
  * Starts the scripts of the allowed categories that wait in a <template>. A script copied out of a
  * template does not run, so each one is made anew. Returns the keys of the scripts it started.
  */
@@ -192,6 +233,8 @@ export function activateConsentScripts(allowed: ConsentCategories): string[] {
                 script.setAttribute(attribute.name, attribute.value);
             }
 
+            // A created script with src is async; one from the parser is not unless it says so.
+            script.async = inert.hasAttribute("async");
             script.text = inert.text;
             inert.replaceWith(script);
         });

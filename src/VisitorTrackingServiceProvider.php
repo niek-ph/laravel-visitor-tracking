@@ -37,7 +37,7 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__.'/../database/migrations/create_visitor_tracking_consent_tables.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_create_visitor_tracking_consent_tables.php'),
+                __DIR__.'/../database/migrations/create_visitor_tracking_consent_tables.php.stub' => $this->consentMigrationPath(),
             ], 'visitor-tracking-consent-migrations');
         }
     }
@@ -63,6 +63,22 @@ class VisitorTrackingServiceProvider extends PackageServiceProvider
                     ->askToRunMigrations()
                     ->askToStarRepoOnGitHub('niek-ph/laravel-visitor-tracking');
             });
+    }
+
+    /**
+     * Where the consent migration is published: the file a site published before, so publishing again
+     * makes no copy, or else one timestamped after the base migration, which Spatie's package tools
+     * time one second from now: the consent tables refer to the visitors table.
+     */
+    private function consentMigrationPath(): string
+    {
+        $published = glob(database_path('migrations/*_create_visitor_tracking_consent_tables.php')) ?: [];
+
+        if ($published !== []) {
+            return $published[0];
+        }
+
+        return database_path('migrations/'.now()->addSeconds(2)->format('Y_m_d_His').'_create_visitor_tracking_consent_tables.php');
     }
 
     /**

@@ -26,8 +26,8 @@ return new class extends Migration
             $table->boolean('functional')->default(false);
             $table->boolean('statistics');
             $table->boolean('marketing');
-            $table->string('method', 20);
-            $table->string('version', 20);
+            $table->string('method', 50);
+            $table->string('version', 50);
             // The services the notice named per category at that moment: a new one asks again.
             $table->json('parties')->nullable();
             $table->string('locale', 10)->nullable();
@@ -44,7 +44,9 @@ return new class extends Migration
             $table->boolean('links_visitors')->default(true);
             $table->string('identifier')->nullable();
             $table->string('previous_identifier')->nullable();
-            $this->userColumn($table, 'identifier_changed_by');
+            // Who changed the id, by the key of the user of script_settings.guard, which can be
+            // another table than users: no foreign key.
+            $table->string('identifier_changed_by', 36)->nullable();
             $table->timestamp('identifier_changed_at')->nullable();
             $table->timestamps();
         });

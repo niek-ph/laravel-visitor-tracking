@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Controllers\CookieConsentController;
 use NiekPH\LaravelVisitorTracking\Consent\Http\Controllers\TrackingScriptController;
 use NiekPH\LaravelVisitorTracking\Consent\Models\ConsentRecord;
+use NiekPH\LaravelVisitorTracking\Consent\Models\TrackingScriptSetting;
 use NiekPH\LaravelVisitorTracking\Consent\Services\ConsentService;
 
 /**
@@ -36,7 +37,7 @@ class Consent
         Route::get($uri, [TrackingScriptController::class, 'edit'])->name('scripts.edit');
         Route::put($uri, [TrackingScriptController::class, 'update'])->name('scripts.update');
         Route::put("{$uri}/{script}/identifier", [TrackingScriptController::class, 'updateIdentifier'])
-            ->middleware('throttle:6,1')
+            ->middleware('throttle:'.config('visitor-tracking.consent.script_settings.throttle', '6,1'))
             ->name('scripts.identifier.update');
     }
 
@@ -98,6 +99,16 @@ class Consent
 
         return ! $category instanceof ConsentCategory
             || CookieConsent::fromRequest($request)?->allows($category) === true;
+    }
+
+    /**
+     * The model of the settings of the services.
+     *
+     * @return class-string<TrackingScriptSetting>
+     */
+    public static function settingModel(): string
+    {
+        return config('visitor-tracking.consent.models.tracking_script_setting') ?? TrackingScriptSetting::class;
     }
 
     /**

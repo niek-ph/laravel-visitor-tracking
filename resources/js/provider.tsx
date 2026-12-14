@@ -13,7 +13,7 @@ import type {
     TrackingState,
     TrackOptions,
 } from "./consent.js";
-import { activateConsentScripts, clearConsentStorage, consentCategories, everyCategory, xsrfToken } from "./consent.js";
+import { activateConsentScripts, clearConsentStorage, createReplayBuffer, everyCategory, storageToClear, xsrfToken } from "./consent.js";
 import type { ConsentTexts } from "./texts.js";
 import { consentTextsFor } from "./texts.js";
 
@@ -99,7 +99,7 @@ export function CookieConsentProvider({
     const trackedEvents = tracking?.events;
     const trackedEventsRef = useRef(trackedEvents);
     // The events of this page that a tool starting after consent should still get, with the url they belong to.
-    const replayable = useRef<{ url: string; event: TrackedEvent }[]>([]);
+    const replayable = useRef(createReplayBuffer());
 
     trackedEventsRef.current = trackedEvents;
 
@@ -159,9 +159,7 @@ export function CookieConsentProvider({
             send(event);
 
             if (options.replayOnConsent ?? pageEvents.includes(name)) {
-                const url = window.location.href;
-
-                replayable.current = [...replayable.current.filter((entry) => entry.url === url), { url, event }];
+                replayable.current.add(window.location.href, event);
             }
 
             return event.eventId;
@@ -194,9 +192,18 @@ export function CookieConsentProvider({
     // A tool may ask for the visitor id on every page, and an Inertia visit does not load the page again.
     useEffect(() => router.on("navigate", identifyTools), [identifyTools]);
 
+    // A visit to another page leaves the events of this one behind.
+    useEffect(
+        () =>
+            router.on("start", (event: { detail: { visit: { url: URL } } }) =>
+                replayable.current.leaveFor(event.detail.visit.url.href, window.location.href),
+            ),
+        [],
+    );
+
     const save = useCallback<CookieConsentContextType["save"]>(
         async (next, method) => {
-            const previous = allowed;
+            const previous = choice;
 
             setSaving(true);
             setFailed(false);
@@ -225,15 +232,19 @@ export function CookieConsentProvider({
                     throw new Error("No choice stored");
                 }
 
-                const withdrawn = consentCategories.filter((category) => previous[category] && !stored.categories[category]);
+                const clear = storageToClear(previous, stored.categories);
 
-                if (withdrawn.length > 0) {
+                if (clear.reload) {
                     // What already runs cannot be stopped: clear what it stored and start again without it.
                     toolsRef.current.forEach((tool) => tool.applyConsent?.(stored.categories));
-                    await clearConsentStorage(withdrawn.flatMap((category) => storage?.[category] ?? []));
+                    await clearConsentStorage(clear.categories.flatMap((category) => storage?.[category] ?? []));
                     window.location.reload();
 
                     return true;
+                }
+
+                if (clear.categories.length > 0) {
+                    await clearConsentStorage(clear.categories.flatMap((category) => storage?.[category] ?? []));
                 }
 
                 setSaved(stored);
@@ -246,9 +257,7 @@ export function CookieConsentProvider({
                     setStartedScripts(started);
 
                     // The tools that start now missed the events of this page: they get them with the same ids.
-                    replayable.current
-                        .filter((entry) => entry.url === window.location.href)
-                        .forEach((entry) => send(entry.event, started));
+                    replayable.current.eventsFor(window.location.href).forEach((event) => send(event, started));
                 }
 
                 return true;
@@ -261,7 +270,7 @@ export function CookieConsentProvider({
                 setSaving(false);
             }
         },
-        [allowed, storage, endpoint, send],
+        [choice, storage, endpoint, send],
     );
 
     const openSettings = useCallback(() => {

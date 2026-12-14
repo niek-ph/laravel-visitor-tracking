@@ -11,6 +11,16 @@ on:
       - 'tsconfig*.json'
       - 'vitest.config.ts'
       - '.github/workflows/run-js-tests.yml'
+  pull_request:
+    paths:
+      - 'resources/js/**'
+      - 'tests/js/**'
+      - 'registry/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/run-js-tests.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

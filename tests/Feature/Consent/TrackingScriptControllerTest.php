@@ -80,8 +80,14 @@ it('changes an id only with the gate, the id typed twice and the password', func
 
     expect($setting->identifier)->toBe('987654321098765')
         ->and($setting->previous_identifier)->toBe('123456789012345')
-        ->and($setting->identifier_changed_by)->toBe($this->user->id)
+        ->and((string) $setting->identifier_changed_by)->toBe((string) $this->user->id)
         ->and(resolve(TrackingScripts::class)->identifier('meta'))->toBe('987654321098765');
+
+    $this->actingAs($this->user)
+        ->get('/settings/scripts')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('scripts.1.identifier_changed.by', 'Ada')
+            ->where('scripts.1.identifier_changed.previous', '123456789012345'));
 });
 
 it('refuses an id in another form than the tool uses', function () {

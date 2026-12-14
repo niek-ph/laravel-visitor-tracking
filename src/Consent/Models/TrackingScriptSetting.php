@@ -19,7 +19,7 @@ use NiekPH\LaravelVisitorTracking\Consent\TrackingScripts;
  * @property bool $links_visitors
  * @property string|null $identifier
  * @property string|null $previous_identifier
- * @property int|string|null $identifier_changed_by
+ * @property int|string|null $identifier_changed_by the key of the user of script_settings.guard
  * @property CarbonInterface|null $identifier_changed_at
  */
 class TrackingScriptSetting extends Model
@@ -48,11 +48,15 @@ class TrackingScriptSetting extends Model
     }
 
     /**
-     * The user who last changed the id.
+     * The user who last changed the id: of the guard of the script settings
+     * (visitor-tracking.consent.script_settings.guard), or else of the default guard.
      */
     public function identifierChangedBy(): BelongsTo
     {
-        return $this->belongsTo(config('visitor-tracking.users.model') ?? config('auth.providers.users.model') ?? User::class, 'identifier_changed_by');
+        $guard = config('visitor-tracking.consent.script_settings.guard') ?? config('auth.defaults.guard');
+        $provider = config("auth.guards.{$guard}.provider");
+
+        return $this->belongsTo(config("auth.providers.{$provider}.model") ?? User::class, 'identifier_changed_by');
     }
 
     /**

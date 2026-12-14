@@ -29,6 +29,7 @@ it('creates and drops the consent tables for every id type', function (string $i
         ->and(Schema::hasIndex('consent_records', ['visitor_id']))->toBeTrue()
         ->and(Schema::hasIndex('consent_records', ['created_at']))->toBeTrue()
         ->and(Schema::hasIndex('tracking_script_settings', ['script'], 'unique'))->toBeTrue()
+        ->and(Schema::getForeignKeys('tracking_script_settings'))->toBe([])
         ->and(Schema::hasColumn('consent_records', 'locale'))->toBeTrue();
 
     $migration->down();
