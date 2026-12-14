@@ -29,3 +29,4 @@
 /vitest.config.ts   export-ignore
 /release-check.mjs  export-ignore
 /tsconfig.registry.json export-ignore
+/release.mjs        export-ignore
